@@ -1,7 +1,16 @@
 const path = require('path');
+const https = require('https');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 const fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));
 const pool = require('../config/database');
+
+const httpsAgent = new https.Agent({
+  rejectUnauthorized: false,
+});
+
+function getAgent(url) {
+  return url && url.startsWith('https') ? httpsAgent : undefined;
+}
 
 async function getEvolutionConfig() {
   const result = await pool.query('SELECT * FROM evolution_config LIMIT 1');
@@ -23,7 +32,11 @@ async function getConnectionState() {
   const url = `${config.url}/instance/connectionState/${config.instancia}`;
   
   try {
-    const response = await fetch(url, { method: 'GET', headers: headers(config.token) });
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: headers(config.token),
+      agent: getAgent(url),
+    });
     const data = await response.json();
     
     if (!response.ok) {
@@ -50,7 +63,12 @@ async function sendText(number, text) {
   const config = await getEvolutionConfig();
   const url = `${config.url}/message/sendText/${config.instancia}`;
   const body = { number, text };
-  const response = await fetch(url, { method: 'POST', headers: headers(config.token), body: JSON.stringify(body) });
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: headers(config.token),
+    body: JSON.stringify(body),
+    agent: getAgent(url),
+  });
   const data = await response.json();
   if (!response.ok) {
     const message = data?.message || 'Erro ao enviar mensagem';
