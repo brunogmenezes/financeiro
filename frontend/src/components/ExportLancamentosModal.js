@@ -19,6 +19,7 @@ function ExportLancamentosModal({
   isOpen,
   onClose,
   lancamentos = [], // lançamentos com os demais filtros aplicados (sem o filtro de mês)
+  todosLancamentos = [], // todos os lançamentos do usuário (para incluir pagamentos de fatura mesmo com filtros)
   filterMes = 'TODOS',
   filterTipo = 'TODOS',
   filterCategoria = 'TODAS',
@@ -32,13 +33,42 @@ function ExportLancamentosModal({
   const [includeAiPrompt, setIncludeAiPrompt] = useState(true);
   const [includeTotals, setIncludeTotals] = useState(true);
   const [includeSaldos, setIncludeSaldos] = useState(true);
+  const [includePagamentoFatura, setIncludePagamentoFatura] = useState(true);
   const [copied, setCopied] = useState(false);
   const [selectedMeses, setSelectedMeses] = useState([]);
 
+  // Base de lançamentos combinando os filtrados com pagamentos de fatura (quando habilitado)
+  const lancamentosBase = useMemo(() => {
+    const mapa = new Map();
+    const getKey = (l, idx) => l.id ?? `${l.data}-${l.tipo}-${l.valor}-${l.descricao}-${idx}`;
+
+    lancamentos.forEach((l, idx) => {
+      if (!includePagamentoFatura && l.tipo === 'pagamento_fatura') return;
+      mapa.set(getKey(l, idx), l);
+    });
+
+    if (includePagamentoFatura) {
+      const fontePagamentos = todosLancamentos.length > 0 ? todosLancamentos : lancamentos;
+      fontePagamentos.forEach((l, idx) => {
+        if (l.tipo !== 'pagamento_fatura') return;
+        if (filterConta && filterConta !== 'TODAS') {
+          const matchConta = String(l.conta_id) === String(filterConta) || String(l.conta_destino_id) === String(filterConta);
+          if (!matchConta) return;
+        }
+        const key = getKey(l, idx);
+        if (!mapa.has(key)) {
+          mapa.set(key, l);
+        }
+      });
+    }
+
+    return Array.from(mapa.values());
+  }, [lancamentos, todosLancamentos, includePagamentoFatura, filterConta]);
+
   // Meses disponíveis (mais recente primeiro)
   const mesesDisponiveis = useMemo(
-    () => [...new Set(lancamentos.map(l => getMesKey(l.data)))].sort().reverse(),
-    [lancamentos]
+    () => [...new Set(lancamentosBase.map(l => getMesKey(l.data)))].sort().reverse(),
+    [lancamentosBase]
   );
 
   // Ao abrir, pré-seleciona o mês do filtro atual (ou todos)
@@ -61,10 +91,10 @@ function ExportLancamentosModal({
   const selecionarUltimos = (n) => setSelectedMeses(mesesDisponiveis.slice(0, n));
 
   const lancamentosSelecionados = useMemo(
-    () => lancamentos
+    () => lancamentosBase
       .filter(l => selectedMeses.includes(getMesKey(l.data)))
       .sort((a, b) => new Date(a.data) - new Date(b.data)),
-    [lancamentos, selectedMeses]
+    [lancamentosBase, selectedMeses]
   );
 
   const formatDataBr = (dateStr) => {
@@ -123,12 +153,13 @@ function ExportLancamentosModal({
   };
 
   const formatContaNome = (l) => {
+    const contaOrigemNome = l.conta_nome || contas.find(c => Number(c.id) === Number(l.conta_id))?.nome || 'Conta';
     if ((l.tipo === 'transferencia' || l.tipo === 'pagamento_fatura') && l.conta_destino_id) {
       const contaDestino = contas.find(c => Number(c.id) === Number(l.conta_destino_id));
       const nomeDestino = contaDestino ? contaDestino.nome : 'Conta Destino';
-      return `${l.conta_nome || 'Conta'} ➔ ${nomeDestino}`;
+      return `${contaOrigemNome} ➔ ${nomeDestino}`;
     }
-    return l.conta_nome || '-';
+    return l.conta_nome || contaOrigemNome || '-';
   };
 
   const getFiltroLabel = () => {
@@ -148,26 +179,40 @@ function ExportLancamentosModal({
     }
     if (filterCategoria && filterCategoria !== 'TODAS') filtrosAplicados.push(`Categoria Selecionada`);
     if (filterAtraso) filtrosAplicados.push(`Apenas Lançamentos em Atraso`);
+    if (
+      includePagamentoFatura &&
+      ((filterTipo && filterTipo !== 'TODOS' && filterTipo !== 'pagamento_fatura') ||
+        (filterCategoria && filterCategoria !== 'TODAS') ||
+        filterAtraso)
+    ) {
+      filtrosAplicados.push(`+ Pagamentos de Fatura`);
+    }
 
     return filtrosAplicados.join(' | ');
   };
 
   // Preparar dados estruturados
   const dadosExportacao = useMemo(() => {
-    return lancamentosSelecionados.map(l => ({
-      mes: getMesKey(l.data),
-      data: formatDataBr(l.data),
-      tipo: formatTipoLabel(l.tipo),
-      descricao: l.descricao || '-',
-      conta: formatContaNome(l),
-      categoria: l.categoria_nome || '-',
-      subcategoria: l.subcategoria_nome || '-',
-      tipoRaw: l.tipo,
-      pago: !!l.pago,
-      valorNumero: parseFloat(l.valor || 0),
-      valorFormatado: `R$ ${formatMoeda(l.valor)}`,
-      situacao: formatSituacao(l)
-    }));
+    return lancamentosSelecionados.map(l => {
+      const contaDestino = l.conta_destino_id
+        ? contas.find(c => Number(c.id) === Number(l.conta_destino_id))
+        : null;
+      return {
+        mes: getMesKey(l.data),
+        data: formatDataBr(l.data),
+        tipo: formatTipoLabel(l.tipo),
+        descricao: l.descricao || '-',
+        conta: formatContaNome(l),
+        contaDestinoNome: contaDestino ? contaDestino.nome : null,
+        categoria: l.categoria_nome || '-',
+        subcategoria: l.subcategoria_nome || '-',
+        tipoRaw: l.tipo,
+        pago: !!l.pago,
+        valorNumero: parseFloat(l.valor || 0),
+        valorFormatado: `R$ ${formatMoeda(l.valor)}`,
+        situacao: formatSituacao(l)
+      };
+    });
   }, [lancamentosSelecionados, contas]);
 
   // Gerar texto exportável
@@ -179,12 +224,26 @@ function ExportLancamentosModal({
     const dataHoraExtracao = new Date().toLocaleString('pt-BR');
     const isEntrada = (d) => d.tipoRaw === 'entrada' || d.tipoRaw === 'estorno';
     const isSaida = (d) => d.tipoRaw === 'saida';
+    const isPagamentoFatura = (d) => d.tipoRaw === 'pagamento_fatura';
     const soma = (arr) => arr.reduce((s, d) => s + d.valorNumero, 0);
     const totalEntradas = totais.totalEntradas ?? soma(dadosExportacao.filter(isEntrada));
     const totalSaidas = totais.totalSaidas ?? soma(dadosExportacao.filter(isSaida));
     const totalSaidasPagos = totais.totalSaidasPagos ?? soma(dadosExportacao.filter(d => isSaida(d) && d.pago));
     const totalSaidasPendentes = totais.totalSaidasPendentes ?? soma(dadosExportacao.filter(d => isSaida(d) && !d.pago));
+    const pagamentosFatura = dadosExportacao.filter(isPagamentoFatura);
+    const totalPagamentosFatura = soma(pagamentosFatura);
     const saldoPeriodo = totalEntradas - totalSaidas;
+
+    // Agrupar pagamentos de fatura por cartão de crédito de destino
+    const pagamentosPorCartaoMap = new Map();
+    pagamentosFatura.forEach(p => {
+      const cartaoNome = p.contaDestinoNome || 'Cartão de Crédito';
+      const atual = pagamentosPorCartaoMap.get(cartaoNome) || { cartao: cartaoNome, total: 0, quantidade: 0 };
+      atual.total += p.valorNumero;
+      atual.quantidade += 1;
+      pagamentosPorCartaoMap.set(cartaoNome, atual);
+    });
+    const pagamentosFaturaPorCartao = Array.from(pagamentosPorCartaoMap.values()).sort((a, b) => a.cartao.localeCompare(b.cartao));
 
     // Resumo mês a mês (útil quando há mais de um mês selecionado)
     const multiMes = mesesOrdenados.length > 1;
@@ -199,6 +258,7 @@ function ExportLancamentosModal({
         entradas,
         saidas,
         saidasPendentes: soma(doMes.filter(d => isSaida(d) && !d.pago)),
+        pagamentosFatura: soma(doMes.filter(isPagamentoFatura)),
         saldo: entradas - saidas
       };
     });
@@ -221,15 +281,29 @@ function ExportLancamentosModal({
         output += `- **Total de Saídas:** R$ ${formatMoeda(totalSaidas)}\n`;
         output += `  - *Saídas Pagas:* R$ ${formatMoeda(totalSaidasPagos)}\n`;
         output += `  - *Saídas Pendentes (Não Pagas):* R$ ${formatMoeda(totalSaidasPendentes)}\n`;
+        if (totalPagamentosFatura > 0) {
+          output += `- **Pagamentos de Fatura de Cartão no Período:** R$ ${formatMoeda(totalPagamentosFatura)} *(valores já pagos para abater faturas; não somados em Total de Saídas para evitar duplicidade)*\n`;
+          pagamentosFaturaPorCartao.forEach(p => {
+            output += `  - *${p.cartao}:* R$ ${formatMoeda(p.total)} (${p.quantidade} ${p.quantidade === 1 ? 'pagamento' : 'pagamentos'})\n`;
+          });
+        }
         output += `- **Saldo Líquido do Período:** R$ ${formatMoeda(saldoPeriodo)}\n\n`;
 
         if (multiMes) {
           output += `### 📅 Resumo Mês a Mês\n\n`;
-          output += `| Mês | Lançamentos | Entradas | Saídas | Saídas Pendentes | Saldo |\n`;
-          output += `| :-- | ----------: | -------: | -----: | ---------------: | ----: |\n`;
-          resumoMensal.forEach(r => {
-            output += `| ${r.label} | ${r.lancamentos} | R$ ${formatMoeda(r.entradas)} | R$ ${formatMoeda(r.saidas)} | R$ ${formatMoeda(r.saidasPendentes)} | R$ ${formatMoeda(r.saldo)} |\n`;
-          });
+          if (totalPagamentosFatura > 0) {
+            output += `| Mês | Lançamentos | Entradas | Saídas | Saídas Pendentes | Pag. Fatura | Saldo |\n`;
+            output += `| :-- | ----------: | -------: | -----: | ---------------: | ----------: | ----: |\n`;
+            resumoMensal.forEach(r => {
+              output += `| ${r.label} | ${r.lancamentos} | R$ ${formatMoeda(r.entradas)} | R$ ${formatMoeda(r.saidas)} | R$ ${formatMoeda(r.saidasPendentes)} | R$ ${formatMoeda(r.pagamentosFatura)} | R$ ${formatMoeda(r.saldo)} |\n`;
+            });
+          } else {
+            output += `| Mês | Lançamentos | Entradas | Saídas | Saídas Pendentes | Saldo |\n`;
+            output += `| :-- | ----------: | -------: | -----: | ---------------: | ----: |\n`;
+            resumoMensal.forEach(r => {
+              output += `| ${r.label} | ${r.lancamentos} | R$ ${formatMoeda(r.entradas)} | R$ ${formatMoeda(r.saidas)} | R$ ${formatMoeda(r.saidasPendentes)} | R$ ${formatMoeda(r.saldo)} |\n`;
+            });
+          }
           output += `\n- **Média mensal de Entradas:** R$ ${formatMoeda(mediaEntradas)}\n`;
           output += `- **Média mensal de Saídas:** R$ ${formatMoeda(mediaSaidas)}\n\n`;
         }
@@ -256,20 +330,20 @@ function ExportLancamentosModal({
         output += `Por favor, atue como um consultor financeiro especialista. Analise os lançamentos e métricas financeiras acima e responda de forma estruturada:\n`;
         output += `1. **Diagnóstico da Saúde Financeira**: Avalie se o orçamento está saudável, equilibrado ou em risco.\n`;
         output += `2. **Principais Centros de Custo**: Aponte para onde está indo o dinheiro e as principais categorias de despesas.\n`;
-        output += `3. **Alertas & Riscos**: Identifique pendências, pagamentos não realizados e riscos de fluxo de caixa.\n`;
+        output += `3. **Alertas & Riscos**: Identifique pendências, pagamentos não realizados e riscos de fluxo de caixa. Considere os lançamentos do tipo **Pagamento Fatura** como pagamentos já efetuados para abater a fatura do cartão de crédito de destino (evitando cobrar novamente valores já pagos).\n`;
         output += `4. **Plano de Ação Prático**: Dê 3 a 5 recomendações práticas e objetivas para cortar gastos supérfluos, equilibrar contas e economizar mais.\n`;
         if (multiMes) {
           output += `5. **Evolução entre os Meses**: Compare os meses, aponte tendências (gastos crescendo/caindo), despesas recorrentes e meses atípicos, e sugira a melhor ordem/estratégia de pagamento para os próximos meses.\n`;
         }
         if (includeSaldos) {
-          output += `${multiMes ? 6 : 5}. **Uso dos Saldos Atuais**: Considerando o saldo atual de cada conta (por categoria) e as faturas dos cartões, diga se consigo quitar as saídas pendentes, de qual conta pagar cada uma e em que ordem, preservando uma reserva mínima.\n`;
+          output += `${multiMes ? 6 : 5}. **Uso dos Saldos Atuais**: Considerando o saldo atual de cada conta (por categoria), as faturas dos cartões e os pagamentos de fatura já realizados, diga se consigo quitar as saídas pendentes, de qual conta pagar cada uma e em que ordem, preservando uma reserva mínima.\n`;
         }
       }
     } else if (formatType === 'aligned') {
       // Texto Tabular com colunas com largura alinhada
       const colWidths = {
         data: 10,
-        tipo: 14,
+        tipo: 16,
         descricao: 32,
         conta: 20,
         categoria: 18,
@@ -281,7 +355,7 @@ function ExportLancamentosModal({
       // Ajustar larguras dinamicamente para não truncar dados importantes
       dadosExportacao.forEach(r => {
         if (r.descricao.length > colWidths.descricao) colWidths.descricao = Math.min(50, r.descricao.length);
-        if (r.conta.length > colWidths.conta) colWidths.conta = Math.min(30, r.conta.length);
+        if (r.conta.length > colWidths.conta) colWidths.conta = Math.min(34, r.conta.length);
         if (r.categoria.length > colWidths.categoria) colWidths.categoria = Math.min(25, r.categoria.length);
         if (r.subcategoria.length > colWidths.subcategoria) colWidths.subcategoria = Math.min(25, r.subcategoria.length);
       });
@@ -309,13 +383,24 @@ function ExportLancamentosModal({
 
       if (includeTotals) {
         output += `RESUMO FINANCEIRO:\n`;
-        output += `Entradas: R$ ${formatMoeda(totalEntradas)} | Saídas: R$ ${formatMoeda(totalSaidas)} (Pagas: R$ ${formatMoeda(totalSaidasPagos)} | Pendentes: R$ ${formatMoeda(totalSaidasPendentes)}) | Saldo: R$ ${formatMoeda(saldoPeriodo)}\n\n`;
+        output += `Entradas: R$ ${formatMoeda(totalEntradas)} | Saídas: R$ ${formatMoeda(totalSaidas)} (Pagas: R$ ${formatMoeda(totalSaidasPagos)} | Pendentes: R$ ${formatMoeda(totalSaidasPendentes)}) | Saldo: R$ ${formatMoeda(saldoPeriodo)}\n`;
+        if (totalPagamentosFatura > 0) {
+          output += `Pagamentos de Fatura (já abatidos dos cartões): R$ ${formatMoeda(totalPagamentosFatura)} -> ${pagamentosFaturaPorCartao.map(p => `${p.cartao}: R$ ${formatMoeda(p.total)}`).join(' | ')}\n`;
+        }
+        output += `\n`;
         if (multiMes) {
           output += `RESUMO MÊS A MÊS:\n`;
-          output += `${pad('MÊS', 9)} | ${pad('QTD', 5, true)} | ${pad('ENTRADAS', 16, true)} | ${pad('SAÍDAS', 16, true)} | ${pad('PENDENTES', 16, true)} | ${pad('SALDO', 16, true)}\n`;
-          resumoMensal.forEach(r => {
-            output += `${pad(r.label, 9)} | ${pad(r.lancamentos, 5, true)} | ${pad(`R$ ${formatMoeda(r.entradas)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saidas)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saidasPendentes)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saldo)}`, 16, true)}\n`;
-          });
+          if (totalPagamentosFatura > 0) {
+            output += `${pad('MÊS', 9)} | ${pad('QTD', 5, true)} | ${pad('ENTRADAS', 16, true)} | ${pad('SAÍDAS', 16, true)} | ${pad('PENDENTES', 16, true)} | ${pad('PAG. FATURA', 16, true)} | ${pad('SALDO', 16, true)}\n`;
+            resumoMensal.forEach(r => {
+              output += `${pad(r.label, 9)} | ${pad(r.lancamentos, 5, true)} | ${pad(`R$ ${formatMoeda(r.entradas)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saidas)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saidasPendentes)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.pagamentosFatura)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saldo)}`, 16, true)}\n`;
+            });
+          } else {
+            output += `${pad('MÊS', 9)} | ${pad('QTD', 5, true)} | ${pad('ENTRADAS', 16, true)} | ${pad('SAÍDAS', 16, true)} | ${pad('PENDENTES', 16, true)} | ${pad('SALDO', 16, true)}\n`;
+            resumoMensal.forEach(r => {
+              output += `${pad(r.label, 9)} | ${pad(r.lancamentos, 5, true)} | ${pad(`R$ ${formatMoeda(r.entradas)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saidas)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saidasPendentes)}`, 16, true)} | ${pad(`R$ ${formatMoeda(r.saldo)}`, 16, true)}\n`;
+            });
+          }
           output += `Média mensal -> Entradas: R$ ${formatMoeda(mediaEntradas)} | Saídas: R$ ${formatMoeda(mediaSaidas)}\n\n`;
         }
       }
@@ -333,6 +418,7 @@ function ExportLancamentosModal({
       if (includeAiPrompt) {
         output += `\nINSTRUÇÃO PARA A IA:\n`;
         output += `Analise a saúde financeira acima com base nos dados alinhados. Forneça diagnóstico, alertas de contas pendentes e dicas de economia.\n`;
+        output += `Considere os lançamentos do tipo Pagamento Fatura como pagamentos já efetuados para abater a fatura de cada cartão de crédito.\n`;
         if (includeSaldos) output += `Use o saldo atual das contas para indicar se é possível quitar as pendências, de qual conta pagar e em que ordem.\n`;
       }
     } else if (formatType === 'csv') {
@@ -361,15 +447,21 @@ function ExportLancamentosModal({
         output += `Total de Saídas;${num(totalSaidas)}\n`;
         output += `Saídas Pagas;${num(totalSaidasPagos)}\n`;
         output += `Saídas Pendentes;${num(totalSaidasPendentes)}\n`;
+        if (totalPagamentosFatura > 0) {
+          output += `Pagamentos de Fatura (Total);${num(totalPagamentosFatura)}\n`;
+          pagamentosFaturaPorCartao.forEach(p => {
+            output += `Pagamento Fatura - ${escapeCsv(p.cartao)};${num(p.total)}\n`;
+          });
+        }
         output += `Saldo (Entradas - Saídas);${num(saldoPeriodo)}\n`;
         if (multiMes) {
           output += `\n`;
           output += `RESUMO MÊS A MÊS\n`;
-          output += `Mês;Lançamentos;Entradas;Saídas;Saídas Pendentes;Saldo\n`;
+          output += `Mês;Lançamentos;Entradas;Saídas;Saídas Pendentes;Pagamentos de Fatura;Saldo\n`;
           resumoMensal.forEach(r => {
-            output += `${r.label};${r.lancamentos};${num(r.entradas)};${num(r.saidas)};${num(r.saidasPendentes)};${num(r.saldo)}\n`;
+            output += `${r.label};${r.lancamentos};${num(r.entradas)};${num(r.saidas)};${num(r.saidasPendentes)};${num(r.pagamentosFatura)};${num(r.saldo)}\n`;
           });
-          output += `Média mensal;;${num(mediaEntradas)};${num(mediaSaidas)};;\n`;
+          output += `Média mensal;;${num(mediaEntradas)};${num(mediaSaidas)};;;\n`;
         }
       }
 
@@ -388,6 +480,8 @@ function ExportLancamentosModal({
             totalSaidas,
             totalSaidasPagos,
             totalSaidasPendentes,
+            totalPagamentosFatura,
+            pagamentosFaturaPorCartao,
             saldoPeriodo
           },
           meses: mesesOrdenados,
@@ -400,7 +494,7 @@ function ExportLancamentosModal({
     }
 
     return output;
-  }, [dadosExportacao, mesesOrdenados, formatType, includeAiPrompt, includeTotals, includeSaldos, contas, totais, filterMes, filterTipo, filterConta, filterCategoria, filterAtraso]);
+  }, [dadosExportacao, mesesOrdenados, formatType, includeAiPrompt, includeTotals, includeSaldos, includePagamentoFatura, contas, totais, filterMes, filterTipo, filterConta, filterCategoria, filterAtraso]);
 
   if (!isOpen) return null;
 
@@ -462,8 +556,8 @@ function ExportLancamentosModal({
   };
 
   return (
-    <div className="modal export-ai-modal-overlay" onClick={onClose}>
-      <div className="modal-content export-ai-modal-container premium-card" onClick={e => e.stopPropagation()}>
+    <div className="export-ai-modal-overlay" onClick={onClose}>
+      <div className="export-ai-modal-container" onClick={e => e.stopPropagation()}>
         
         {/* Header */}
         <div className="export-ai-header">
@@ -476,134 +570,145 @@ function ExportLancamentosModal({
               </p>
             </div>
           </div>
-          <button className="btn-close-modal" onClick={onClose} title="Fechar">✕</button>
+          <button type="button" className="export-ai-close-btn" onClick={onClose} title="Fechar">✕</button>
         </div>
 
-        {/* Informações dos Filtros Ativos */}
-        <div className="export-ai-filter-badge-bar">
-          <div className="filter-summary-item">
-            <span className="badge-icon">🔍</span>
-            <span className="badge-text"><strong>Filtros ativos:</strong> {getFiltroLabel()}</span>
-          </div>
-          <div className="filter-summary-item count-item">
-            <span className="badge-count">{dadosExportacao.length}</span>
-            <span className="badge-text">lançamentos encontrados</span>
-          </div>
-        </div>
-
-        {/* Seleção de Meses */}
-        <div className="export-ai-months">
-          <div className="export-ai-months-header">
-            <span className="export-ai-months-title">📅 Meses para exportar <small>({selectedMeses.length} de {mesesDisponiveis.length})</small></span>
-            <div className="export-ai-months-presets">
-              <button type="button" onClick={() => selecionarUltimos(1)}>Último mês</button>
-              <button type="button" onClick={() => selecionarUltimos(3)}>Últimos 3</button>
-              <button type="button" onClick={() => selecionarUltimos(6)}>Últimos 6</button>
-              <button type="button" onClick={() => selecionarUltimos(12)}>Últimos 12</button>
-              <button type="button" onClick={() => setSelectedMeses(mesesDisponiveis)}>Todos</button>
-              <button type="button" onClick={() => setSelectedMeses([])}>Limpar</button>
+        {/* Corpo rolável do modal */}
+        <div className="export-ai-body">
+          {/* Informações dos Filtros Ativos */}
+          <div className="export-ai-filter-badge-bar">
+            <div className="filter-summary-item">
+              <span className="badge-icon">🔍</span>
+              <span className="badge-text"><strong>Filtros ativos:</strong> {getFiltroLabel()}</span>
+            </div>
+            <div className="filter-summary-item count-item">
+              <span className="badge-count">{dadosExportacao.length}</span>
+              <span className="badge-text">lançamentos encontrados</span>
             </div>
           </div>
-          <div className="export-ai-months-chips">
-            {mesesDisponiveis.length === 0 && <span className="export-ai-months-empty">Nenhum mês disponível.</span>}
-            {mesesDisponiveis.map(mes => (
-              <button
-                key={mes}
-                type="button"
-                className={`month-chip ${selectedMeses.includes(mes) ? 'active' : ''}`}
-                onClick={() => toggleMes(mes)}
+
+          {/* Seleção de Meses */}
+          <div className="export-ai-months">
+            <div className="export-ai-months-header">
+              <span className="export-ai-months-title">📅 Meses para exportar <small>({selectedMeses.length} de {mesesDisponiveis.length})</small></span>
+              <div className="export-ai-months-presets">
+                <button type="button" onClick={() => selecionarUltimos(1)}>Último mês</button>
+                <button type="button" onClick={() => selecionarUltimos(3)}>Últimos 3</button>
+                <button type="button" onClick={() => selecionarUltimos(6)}>Últimos 6</button>
+                <button type="button" onClick={() => selecionarUltimos(12)}>Últimos 12</button>
+                <button type="button" onClick={() => setSelectedMeses(mesesDisponiveis)}>Todos</button>
+                <button type="button" onClick={() => setSelectedMeses([])}>Limpar</button>
+              </div>
+            </div>
+            <div className="export-ai-months-chips">
+              {mesesDisponiveis.length === 0 && <span className="export-ai-months-empty">Nenhum mês disponível.</span>}
+              {mesesDisponiveis.map(mes => (
+                <button
+                  key={mes}
+                  type="button"
+                  className={`month-chip ${selectedMeses.includes(mes) ? 'active' : ''}`}
+                  onClick={() => toggleMes(mes)}
+                >
+                  {formatMesLabel(mes)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Seletor de Formato */}
+          <div className="export-ai-controls">
+            <div className="format-selector-tabs">
+              <button 
+                type="button" 
+                className={`format-tab-btn ${formatType === 'markdown' ? 'active' : ''}`}
+                onClick={() => setFormatType('markdown')}
               >
-                {formatMesLabel(mes)}
+                <span className="tab-icon">📑</span>
+                Tabela Markdown (Ideal p/ IA)
               </button>
-            ))}
-          </div>
-        </div>
+              <button 
+                type="button" 
+                className={`format-tab-btn ${formatType === 'aligned' ? 'active' : ''}`}
+                onClick={() => setFormatType('aligned')}
+              >
+                <span className="tab-icon">📏</span>
+                Texto Alinhado em Colunas
+              </button>
+              <button 
+                type="button" 
+                className={`format-tab-btn ${formatType === 'csv' ? 'active' : ''}`}
+                onClick={() => setFormatType('csv')}
+              >
+                <span className="tab-icon">📊</span>
+                CSV (Planilha / Excel)
+              </button>
+              <button 
+                type="button" 
+                className={`format-tab-btn ${formatType === 'json' ? 'active' : ''}`}
+                onClick={() => setFormatType('json')}
+              >
+                <span className="tab-icon">{'{ }'}</span>
+                JSON
+              </button>
+            </div>
 
-        {/* Seletor de Formato */}
-        <div className="export-ai-controls">
-          <div className="format-selector-tabs">
-            <button 
-              type="button" 
-              className={`format-tab-btn ${formatType === 'markdown' ? 'active' : ''}`}
-              onClick={() => setFormatType('markdown')}
-            >
-              <span className="tab-icon">📑</span>
-              Tabela Markdown (Ideal p/ IA)
-            </button>
-            <button 
-              type="button" 
-              className={`format-tab-btn ${formatType === 'aligned' ? 'active' : ''}`}
-              onClick={() => setFormatType('aligned')}
-            >
-              <span className="tab-icon">📏</span>
-              Texto Alinhado em Colunas
-            </button>
-            <button 
-              type="button" 
-              className={`format-tab-btn ${formatType === 'csv' ? 'active' : ''}`}
-              onClick={() => setFormatType('csv')}
-            >
-              <span className="tab-icon">📊</span>
-              CSV (Planilha / Excel)
-            </button>
-            <button 
-              type="button" 
-              className={`format-tab-btn ${formatType === 'json' ? 'active' : ''}`}
-              onClick={() => setFormatType('json')}
-            >
-              <span className="tab-icon">{'{ }'}</span>
-              JSON
-            </button>
+            <div className="export-ai-toggles">
+              <label className="toggle-label">
+                <input 
+                  type="checkbox" 
+                  checked={includeAiPrompt} 
+                  onChange={e => setIncludeAiPrompt(e.target.checked)} 
+                />
+                <span>Prompt de Instruções para IA</span>
+              </label>
+              <label className="toggle-label">
+                <input 
+                  type="checkbox" 
+                  checked={includeTotals} 
+                  onChange={e => setIncludeTotals(e.target.checked)} 
+                />
+                <span>Resumo de Totais e Saldo</span>
+              </label>
+              <label className="toggle-label">
+                <input 
+                  type="checkbox" 
+                  checked={includeSaldos} 
+                  onChange={e => setIncludeSaldos(e.target.checked)} 
+                />
+                <span>Saldo Atual das Contas</span>
+              </label>
+              <label className="toggle-label">
+                <input 
+                  type="checkbox" 
+                  checked={includePagamentoFatura} 
+                  onChange={e => setIncludePagamentoFatura(e.target.checked)} 
+                />
+                <span>Incluir Pagamentos de Fatura</span>
+              </label>
+            </div>
           </div>
 
-          <div className="export-ai-toggles">
-            <label className="toggle-label">
-              <input 
-                type="checkbox" 
-                checked={includeAiPrompt} 
-                onChange={e => setIncludeAiPrompt(e.target.checked)} 
-              />
-              <span>Prompt de Instruções para IA</span>
-            </label>
-            <label className="toggle-label">
-              <input 
-                type="checkbox" 
-                checked={includeTotals} 
-                onChange={e => setIncludeTotals(e.target.checked)} 
-              />
-              <span>Resumo de Totais e Saldo</span>
-            </label>
-            <label className="toggle-label">
-              <input 
-                type="checkbox" 
-                checked={includeSaldos} 
-                onChange={e => setIncludeSaldos(e.target.checked)} 
-              />
-              <span>Saldo Atual das Contas</span>
-            </label>
+          {/* Caixa de Pré-visualização com Texto Alinhado */}
+          <div className="export-ai-preview-wrapper">
+            <div className="preview-toolbar">
+              <span className="preview-label">Visualização do conteúdo gerado:</span>
+              <span className="preview-hint">Alinhamento perfeito de Data, Descrição, Conta, Valor e Situação</span>
+            </div>
+            <textarea 
+              className="export-ai-textarea" 
+              value={exportText} 
+              readOnly 
+              spellCheck="false"
+            />
           </div>
-        </div>
 
-        {/* Caixa de Pré-visualização com Texto Alinhado */}
-        <div className="export-ai-preview-wrapper">
-          <div className="preview-toolbar">
-            <span className="preview-label">Visualização do conteúdo gerado:</span>
-            <span className="preview-hint">Alinhamento perfeito de Data, Descrição, Conta, Valor e Situação</span>
+          {/* Dica para o usuário */}
+          <div className="export-ai-tips">
+            <span className="tip-icon">💡</span>
+            <span className="tip-text">
+              <strong>Como usar:</strong> Clique em <strong>Copiar Dados para IA</strong>, abra o ChatGPT, Gemini ou Claude e simplesmente cole (Ctrl+V). A IA receberá as colunas perfeitamente alinhadas e gerará sua consultoria financeira instantaneamente.
+            </span>
           </div>
-          <textarea 
-            className="export-ai-textarea" 
-            value={exportText} 
-            readOnly 
-            spellCheck="false"
-          />
-        </div>
-
-        {/* Dica para o usuário */}
-        <div className="export-ai-tips">
-          <span className="tip-icon">💡</span>
-          <span className="tip-text">
-            <strong>Como usar:</strong> Clique em <strong>Copiar Dados para IA</strong>, abra o ChatGPT, Gemini ou Claude e simplesmente cole (Ctrl+V). A IA receberá as colunas perfeitamente alinhadas e gerará sua consultoria financeira instantaneamente.
-          </span>
         </div>
 
         {/* Ações do Modal */}

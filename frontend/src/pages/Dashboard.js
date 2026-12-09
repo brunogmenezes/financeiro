@@ -828,7 +828,7 @@ function Dashboard() {
     );
   };
 
-  const getFiltradosLancamentos = ({ ignorarMes = false } = {}) => {
+  const getFiltradosLancamentos = ({ ignorarMes = false, incluirPagamentosFatura = false } = {}) => {
     let filtrados = lancamentos;
 
     // Aplicar filtro de mês
@@ -889,11 +889,31 @@ function Dashboard() {
       filtrados = filtrados.filter(l => l.data.split('T')[0] === selectedCalendarDay);
     }
 
+    // Para exportações (IA / CSV), garantir inclusão dos pagamentos de fatura do período/conta
+    if (incluirPagamentosFatura) {
+      const idsExistentes = new Set(filtrados.map(l => l.id));
+      const extras = lancamentos.filter(l => {
+        if (l.tipo !== 'pagamento_fatura' || idsExistentes.has(l.id)) return false;
+        if (!ignorarMes && filterMes !== 'TODOS') {
+          const data = new Date(l.data);
+          const mesLancamento = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
+          if (mesLancamento !== filterMes) return false;
+        }
+        if (filterConta !== 'TODAS') {
+          if (String(l.conta_id) !== String(filterConta) && String(l.conta_destino_id) !== String(filterConta)) return false;
+        }
+        return true;
+      });
+      if (extras.length > 0) {
+        filtrados = [...filtrados, ...extras].sort((a, b) => new Date(a.data) - new Date(b.data));
+      }
+    }
+
     return filtrados;
   };
 
   const handleQuickCopyAI = async () => {
-    const filtrados = getFiltradosLancamentos();
+    const filtrados = getFiltradosLancamentos({ incluirPagamentosFatura: true });
     if (!filtrados || filtrados.length === 0) {
       triggerToast('Nenhum lançamento encontrado para os filtros atuais.', 'error');
       return;
@@ -902,6 +922,17 @@ function Dashboard() {
     const dataHoraExtracao = new Date().toLocaleString('pt-BR');
     const totais = calcularTotaisFiltrados();
     const saldo = (totais.totalEntradas || 0) - (totais.totalSaidas || 0);
+    const pagamentosFatura = filtrados.filter(l => l.tipo === 'pagamento_fatura');
+    const totalPagamentosFatura = pagamentosFatura.reduce((s, l) => s + parseFloat(l.valor || 0), 0);
+    const pagamentosPorCartao = new Map();
+    pagamentosFatura.forEach(l => {
+      const dest = contas.find(c => Number(c.id) === Number(l.conta_destino_id));
+      const nome = dest ? dest.nome : 'Cartão de Crédito';
+      const atual = pagamentosPorCartao.get(nome) || { cartao: nome, total: 0, qtd: 0 };
+      atual.total += parseFloat(l.valor || 0);
+      atual.qtd += 1;
+      pagamentosPorCartao.set(nome, atual);
+    });
 
     let markdown = `# 📊 RELATÓRIO FINANCEIRO PARA AVALIAÇÃO DE IA\n\n`;
     markdown += `**Data da Extração:** ${dataHoraExtracao}\n`;
@@ -912,6 +943,12 @@ function Dashboard() {
     markdown += `- **Total de Saídas:** R$ ${formatarMoeda(totais.totalSaidas)}\n`;
     markdown += `  - *Saídas Pagas:* R$ ${formatarMoeda(totais.totalSaidasPagos)}\n`;
     markdown += `  - *Saídas Pendentes (Não Pagas):* R$ ${formatarMoeda(totais.totalSaidasPendentes)}\n`;
+    if (totalPagamentosFatura > 0) {
+      markdown += `- **Pagamentos de Fatura de Cartão no Período:** R$ ${formatarMoeda(totalPagamentosFatura)} *(valores já pagos para abater faturas; não somados em Total de Saídas para evitar duplicidade)*\n`;
+      Array.from(pagamentosPorCartao.values()).forEach(p => {
+        markdown += `  - *${p.cartao}:* R$ ${formatarMoeda(p.total)} (${p.qtd} ${p.qtd === 1 ? 'pagamento' : 'pagamentos'})\n`;
+      });
+    }
     markdown += `- **Saldo Líquido:** R$ ${formatarMoeda(saldo)}\n\n`;
     markdown += saldosContasMarkdown(contas);
     markdown += `### 📋 Tabela de Lançamentos\n\n`;
@@ -920,7 +957,7 @@ function Dashboard() {
 
     filtrados.forEach(l => {
       const dataFormatada = new Date(l.data).toLocaleDateString('pt-BR');
-      const tipo = l.tipo === 'entrada' ? 'Entrada' : l.tipo === 'saida' ? 'Saída' : l.tipo === 'transferencia' ? 'Transferência' : l.tipo === 'pagamento_fatura' ? 'Pag. Fatura' : l.tipo === 'estorno' ? 'Estorno' : 'Neutro';
+      const tipo = l.tipo === 'entrada' ? 'Entrada' : l.tipo === 'saida' ? 'Saída' : l.tipo === 'transferencia' ? 'Transferência' : l.tipo === 'pagamento_fatura' ? 'Pagamento Fatura' : l.tipo === 'estorno' ? 'Estorno' : 'Neutro';
       const desc = (l.descricao || '-').replace(/\|/g, '-');
       let conta = l.conta_nome || '-';
       if ((l.tipo === 'transferencia' || l.tipo === 'pagamento_fatura') && l.conta_destino_id) {
@@ -934,6 +971,7 @@ function Dashboard() {
       let sit = l.pago ? 'Pago' : 'Não Pago';
       if (l.tipo === 'entrada') sit = l.pago ? 'Recebido' : 'A Receber';
       if (l.tipo === 'transferencia') sit = 'Transferido';
+      if (l.tipo === 'pagamento_fatura') sit = 'Pago (Fatura)';
       if (l.tipo === 'estorno') sit = 'Estornado';
       if (l.tipo === 'saida' && l.conta_tipo === 'Cartão de Crédito') sit = l.pago ? 'Pago' : 'Fatura Aberta';
 
@@ -945,9 +983,9 @@ function Dashboard() {
     markdown += `Por favor, atue como um consultor financeiro especialista. Analise os lançamentos e métricas financeiras acima e responda:\n`;
     markdown += `1. Diagnóstico da saúde financeira atual (equilíbrio receitas x despesas e capacidade de poupança).\n`;
     markdown += `2. Principais categorias de despesa e oportunidades de redução de custos.\n`;
-    markdown += `3. Alertas sobre contas pendentes, vencimentos e liquidez.\n`;
+    markdown += `3. Alertas sobre contas pendentes, vencimentos e liquidez (considere lançamentos de Pagamento Fatura como pagamentos já efetuados para abater a fatura de cada cartão).\n`;
     markdown += `4. Plano de ação com 3 a 5 recomendações práticas para otimizar meu orçamento.\n`;
-    markdown += `5. Considerando o saldo atual de cada conta e as faturas dos cartões, diga se consigo quitar as pendências, de qual conta pagar cada uma e em que ordem.\n`;
+    markdown += `5. Considerando o saldo atual de cada conta, as faturas dos cartões e os pagamentos de fatura já realizados, diga se consigo quitar as pendências, de qual conta pagar cada uma e em que ordem.\n`;
 
     try {
       await navigator.clipboard.writeText(markdown);
@@ -958,7 +996,7 @@ function Dashboard() {
   };
 
   const handleQuickDownloadCSV = () => {
-    const filtrados = getFiltradosLancamentos();
+    const filtrados = getFiltradosLancamentos({ incluirPagamentosFatura: true });
     if (!filtrados || filtrados.length === 0) {
       triggerToast('Nenhum lançamento para exportar.', 'error');
       return;
@@ -979,7 +1017,7 @@ function Dashboard() {
     let csv = `Data;Tipo;Descrição;Conta;Categoria;Subcategoria;Entrada;Saída;Valor;Situação\n`;
     filtrados.forEach(l => {
       const dataFormatada = new Date(l.data).toLocaleDateString('pt-BR');
-      const tipo = l.tipo === 'entrada' ? 'Entrada' : l.tipo === 'saida' ? 'Saída' : l.tipo === 'transferencia' ? 'Transferência' : l.tipo === 'pagamento_fatura' ? 'Pag. Fatura' : l.tipo === 'estorno' ? 'Estorno' : 'Neutro';
+      const tipo = l.tipo === 'entrada' ? 'Entrada' : l.tipo === 'saida' ? 'Saída' : l.tipo === 'transferencia' ? 'Transferência' : l.tipo === 'pagamento_fatura' ? 'Pagamento Fatura' : l.tipo === 'estorno' ? 'Estorno' : 'Neutro';
       let conta = l.conta_nome || '-';
       if ((l.tipo === 'transferencia' || l.tipo === 'pagamento_fatura') && l.conta_destino_id) {
         const dest = contas.find(c => Number(c.id) === Number(l.conta_destino_id));
@@ -993,6 +1031,7 @@ function Dashboard() {
       let sit = l.pago ? 'Pago' : 'Não Pago';
       if (l.tipo === 'entrada') sit = l.pago ? 'Recebido' : 'A Receber';
       if (l.tipo === 'transferencia') sit = 'Transferido';
+      if (l.tipo === 'pagamento_fatura') sit = 'Pago (Fatura)';
       if (l.tipo === 'estorno') sit = 'Estornado';
       if (l.tipo === 'saida' && l.conta_tipo === 'Cartão de Crédito') sit = l.pago ? 'Pago' : 'Fatura Aberta';
 
@@ -1002,12 +1041,16 @@ function Dashboard() {
     const soma = (arr) => arr.reduce((s, l) => s + parseFloat(l.valor || 0), 0);
     const totalEntradas = soma(filtrados.filter(isEntrada));
     const totalSaidas = soma(filtrados.filter(isSaida));
+    const totalPagamentosFatura = soma(filtrados.filter(l => l.tipo === 'pagamento_fatura'));
     csv += `\n`;
     csv += `RESUMO;${escapeCsv(getFilterMesLabel())}\n`;
     csv += `Total de Entradas;${num(totalEntradas)}\n`;
     csv += `Total de Saídas;${num(totalSaidas)}\n`;
     csv += `Saídas Pagas;${num(soma(filtrados.filter(l => isSaida(l) && l.pago)))}\n`;
     csv += `Saídas Pendentes;${num(soma(filtrados.filter(l => isSaida(l) && !l.pago)))}\n`;
+    if (totalPagamentosFatura > 0) {
+      csv += `Pagamentos de Fatura (Total);${num(totalPagamentosFatura)}\n`;
+    }
     csv += `Saldo (Entradas - Saídas);${num(totalEntradas - totalSaidas)}\n`;
 
     const blocoSaldos = saldosContasCsv(contas);
@@ -2426,6 +2469,7 @@ function Dashboard() {
                     <option value="entrada">Entradas</option>
                     <option value="estorno">Estornos</option>
                     <option value="neutro">Neutros</option>
+                    <option value="pagamento_fatura">Pagamentos de Fatura</option>
                     <option value="saida">Saídas</option>
                     <option value="transferencia">Transferências</option>
                   </select>
@@ -2505,7 +2549,7 @@ function Dashboard() {
                   </span>
                   <span className="export-bar-label">
                     {filterMes !== 'TODOS' ? `Filtro: ${getFilterMesLabel()}` : 'Todos os meses'}
-                    {filterTipo !== 'TODOS' ? ` • ${filterTipo === 'entrada' ? 'Entradas' : filterTipo === 'saida' ? 'Saídas' : filterTipo}` : ''}
+                    {filterTipo !== 'TODOS' ? ` • ${filterTipo === 'entrada' ? 'Entradas' : filterTipo === 'saida' ? 'Saídas' : filterTipo === 'pagamento_fatura' ? 'Pagamentos de Fatura' : filterTipo}` : ''}
                     {filterAtraso ? ' • Em atraso' : ''}
                   </span>
                 </div>
@@ -3420,6 +3464,7 @@ function Dashboard() {
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         lancamentos={getFiltradosLancamentos({ ignorarMes: true })}
+        todosLancamentos={lancamentos}
         filterMes={filterMes}
         filterTipo={filterTipo}
         filterCategoria={filterCategoria}
