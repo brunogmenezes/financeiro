@@ -487,7 +487,9 @@ exports.analyzeNote = async (req, res) => {
         const operacaoRaw = String(item.operacao || 'compra').trim().toLowerCase();
         const operacao = ['compra', 'venda', 'posicao'].includes(operacaoRaw) ? operacaoRaw : 'compra';
         const quantidade = parseNumero(item.quantidade, 0);
-        const precoUnitario = parseNumero(item.preco_unitario ?? item.preco_medio ?? item.valor, 0);
+        const precoUnitario = parseNumero(item.preco_unitario ?? item.preco_medio ?? item.valor_aplicado ?? item.valor, 0);
+        const precoAtualExtraido = parseNumero(item.preco_atual ?? item.valor_atualizado, 0);
+        const precoAtual = precoAtualExtraido > 0 ? precoAtualExtraido : precoUnitario;
 
         return {
           ticker: tickerNorm || '',
@@ -496,7 +498,7 @@ exports.analyzeNote = async (req, res) => {
           operacao,
           quantidade,
           preco_unitario: precoUnitario,
-          preco_atual: precoUnitario,
+          preco_atual: precoAtual,
           data: normalizarData(item.data) || new Date().toISOString().slice(0, 10),
           taxa_rentabilidade: item.taxa_rentabilidade ? String(item.taxa_rentabilidade).trim() : '',
           data_vencimento: normalizarData(item.data_vencimento) || '',
@@ -552,13 +554,22 @@ exports.confirmImport = async (req, res) => {
     const { erro, conta } = await verificarContaInvestimento(client, conta_id, req.userId);
     if (erro) return res.status(erro.status).json({ error: erro.message });
 
+    // Ordenar cronologicamente (mais antigo -> mais recente; compras/posições antes de vendas no mesmo dia)
+    const ordemOp = { posicao: 0, compra: 1, venda: 2 };
+    const itensOrdenados = [...itens].sort((a, b) => {
+      const da = normalizarData(a.data) || '9999-12-31';
+      const db = normalizarData(b.data) || '9999-12-31';
+      if (da !== db) return da.localeCompare(db);
+      return (ordemOp[String(a.operacao || 'compra').toLowerCase()] ?? 1) - (ordemOp[String(b.operacao || 'compra').toLowerCase()] ?? 1);
+    });
+
     await client.query('BEGIN');
 
     let criados = 0;
     let atualizados = 0;
     let encerrados = 0;
 
-    for (const raw of itens) {
+    for (const raw of itensOrdenados) {
       const tipoNorm = normalizarTipoAtivo(raw.tipo_ativo);
       const tickerNorm = normalizarTicker(raw.ticker, tipoNorm);
       const nomeFinal = String(raw.nome || tickerNorm || 'Investimento').trim();

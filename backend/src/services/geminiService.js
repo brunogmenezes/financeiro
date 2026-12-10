@@ -84,7 +84,17 @@ class GeminiService {
       } catch (error) {
         lastError = error;
         console.warn(`Modelo ${modelName} falhou:`, error.message);
-        if (error.message.includes('404') || error.message.includes('not found') || error.message.includes('supported')) {
+        const msg = String(error.message || '');
+        if (
+          msg.includes('404') ||
+          msg.includes('not found') ||
+          msg.includes('supported') ||
+          msg.includes('503') ||
+          msg.includes('429') ||
+          msg.includes('Service Unavailable') ||
+          msg.includes('high demand') ||
+          msg.includes('overloaded')
+        ) {
           continue;
         }
         throw error;
@@ -118,47 +128,57 @@ class GeminiService {
 
         const model = this.genAI.getGenerativeModel({ model: modelName });
 
-        const prompt = `Você é um especialista em mercado financeiro brasileiro (B3, SINACOR, notas de corretagem e Área do Investidor da B3).
-Analise o documento enviado (${isText ? 'texto/CSV' : 'PDF ou imagem'}) e extraia TODOS os ativos ou operações de investimento encontrados.
+        const prompt = `Você é um especialista em mercado financeiro brasileiro (B3, SINACOR, notas de corretagem e Extrato de Posição da Área do Investidor da B3).
+Analise TODAS as páginas do documento enviado (${isText ? 'texto/CSV' : 'PDF ou imagem'}) e extraia TODOS os ativos ou operações de investimento encontrados.
 
 REGRAS IMPORTANTES:
 1. IDENTIFICAÇÃO DO DOCUMENTO:
-   - Se for uma NOTA DE CORRETAGEM (compra/venda na B3): extraia cada negócio (se houver várias execuções parciais do mesmo ticker e mesma operação C/V no mesmo pregão, você pode consolidar somando as quantidades e calculando o preço médio ponderado, ou listar individualmente). Use "operacao": "compra" para C e "venda" para V.
-   - Se for um EXTRATO DE POSIÇÃO / CUSTÓDIA (ex: Área do Investidor da B3, corretora, carteira consolidada, renda fixa): use "operacao": "posicao".
+   - EXTRATO DE POSIÇÃO DA B3 ("Extrato de Posição" / custódia consolidada): use "operacao": "posicao" para todos os itens. Ignore linhas de "Total" ou rodapés legais.
+   - NOTA DE CORRETAGEM (compra/venda na B3): use "operacao": "compra" para C e "venda" para V.
+   - EXTRATO DE MOVIMENTAÇÃO DA B3: IGNORE COMPLETAMENTE proventos e eventos neutros ("Dividendo", "Juros Sobre Capital Próprio", "Rendimento", "Juros", "Atualização", "Direito de Subscrição", "Direitos de Subscrição", "Cessão de Direitos", "Transferência" com "R$ -"). Só extraia compras/aplicações (bolinha verde) e vendas/resgates (bolinha vermelha).
 2. TICKER B3:
-   - Para Ações, FIIs, ETFs e BDRs, informe o ticker em maiúsculas SEM o sufixo "F" do mercado fracionário (ex: "PETR4F" -> "PETR4", "MXRF11" -> "MXRF11", "IVVB11" -> "IVVB11", "AAPL34" -> "AAPL34").
-   - Se na nota aparecer apenas o nome da empresa/fundo (ex: "PETROBRAS PN", "FII MAXI RENDA"), converta para o ticker oficial da B3 quando inequívoco, ou deixe null se não for negociado por ticker (como CDB/Tesouro).
+   - Para Ações, FIIs, ETFs e BDRs, informe o ticker em maiúsculas SEM o sufixo "F" do mercado fracionário (ex: "BBDC4 - BCO BRADESCO S.A." -> ticker: "BBDC4", nome: "Banco Bradesco S.A.").
+   - Para CDB, LCI, LCA, Tesouro Direto e Fundos sem ticker de bolsa, deixe "ticker": null.
 3. CLASSIFICAÇÃO ("tipo_ativo") — use EXATAMENTE um destes valores:
-   - "acao" (ações na B3, terminadas em 3, 4, 5, 6, 11 quando units)
+   - "acao" (seção Ações ou tickers terminados em 3, 4, 5, 6, 11 quando units)
    - "fii" (Fundos Imobiliários, Fiagros, FI-Infras)
    - "etf" (ETFs como BOVA11, IVVB11, SMAL11, WRLD11)
    - "bdr" (BDRs terminados em 34, 35, 39)
-   - "tesouro" (Tesouro Direto: Selic, IPCA+, Prefixado)
-   - "renda_fixa" (CDB, LCI, LCA, CRI, CRA, Debênture, LC)
-   - "fundo" (Fundos de investimento multimercado/renda fixa/ações fora de bolsa)
+   - "tesouro" (seção Tesouro Direto: Selic, IPCA+, Prefixado)
+   - "renda_fixa" (seção CDB, LCI, LCA, CRI, CRA, Debênture, LC)
+   - "fundo" (Fundos de investimento fora de bolsa)
    - "cripto" (Bitcoin, Ethereum, etc.)
    - "outro"
-4. VALORES:
-   - "quantidade": número positivo (use ponto decimal).
-   - "preco_unitario": preço unitário de compra/venda ou preço médio em R$ (número positivo). Para renda fixa sem cotas, use quantidade = 1 e preco_unitario = valor aplicado/atual.
-   - "data": data do pregão/aplicação ou referência no formato "YYYY-MM-DD" (ou null se não constar).
+4. VALORES (MUITO IMPORTANTE PARA PRECISÃO AO CENTAVO):
+   - Para Ações, FIIs, ETFs e BDRs:
+     - "quantidade": quantidade exata de ações/cotas (ex: 18).
+     - "preco_unitario": preço de compra ou preço de fechamento unitário em R$ (ex: 14.13).
+     - "preco_atual": preço de fechamento / cotação atual unitária em R$ (ex: 14.13).
+   - Para TESOURO DIRETO no Extrato de Posição da B3:
+     - ATENÇÃO: no Extrato de Posição da B3, as colunas "Valor aplicado" e "Valor atualizado" já são os VALORES TOTAIS da posição (NÃO o preço unitário de 1 título!).
+     - Portanto, retorne "quantidade": 1, "preco_unitario": <Valor aplicado TOTAL>, "preco_atual": <Valor atualizado TOTAL>, e coloque a quantidade fracionária do extrato em "observacoes" (ex: "0,03 título • XP INVESTIMENTOS").
+   - Para CDB / LCI / LCA / RENDA FIXA no Extrato de Posição da B3:
+     - ATENÇÃO: o "Preço unitário atualizado" no PDF da B3 vem arredondado em 2 casas decimais, o que gera diferença ao multiplicar pela quantidade.
+     - Portanto, quando existir a coluna "Valor atualizado" total, retorne "quantidade": 1, "preco_unitario": <Valor aplicado se houver, senão Valor atualizado>, "preco_atual": <Valor atualizado TOTAL exato>, e registre a quantidade de unidades e a instituição em "observacoes" (ex: "1944 un. • XP INVESTIMENTOS").
+   - "data": data de referência do extrato ou data da operação no formato "YYYY-MM-DD" (ou null).
    - "taxa_rentabilidade": string opcional para renda fixa (ex: "110% CDI", "IPCA + 6,5%"), caso contrário null.
-   - "data_vencimento": data de vencimento "YYYY-MM-DD" para renda fixa/tesouro, caso contrário null.
-   - "observacoes": string curta opcional (ex: corretora, número da nota, custos/taxas).
+   - "data_vencimento": data de vencimento "YYYY-MM-DD" (converta DD/MM/YYYY para YYYY-MM-DD, ex: "04/01/2027" -> "2027-01-04"), caso contrário null.
+   - "observacoes": string curta opcional (instituição/corretora, detalhes de cotas/títulos).
 5. FORMATO DE SAÍDA:
    Retorne APENAS um array JSON válido, sem markdown extra:
    [
      {
-       "ticker": "PETR4",
-       "nome": "Petrobras PN",
+       "ticker": "BBDC4",
+       "nome": "Banco Bradesco S.A. PN",
        "tipo_ativo": "acao",
-       "operacao": "compra",
-       "quantidade": 100,
-       "preco_unitario": 36.50,
-       "data": "2026-04-10",
+       "operacao": "posicao",
+       "quantidade": 18,
+       "preco_unitario": 14.13,
+       "preco_atual": 14.13,
+       "data": "2026-12-09",
        "taxa_rentabilidade": null,
        "data_vencimento": null,
-       "observacoes": "Nota de corretagem B3"
+       "observacoes": "XP INVESTIMENTOS CCTVM S/A"
      }
    ]`;
 
@@ -193,7 +213,17 @@ REGRAS IMPORTANTES:
       } catch (error) {
         lastError = error;
         console.warn(`Modelo ${modelName} falhou na Nota B3:`, error.message);
-        if (error.message.includes('404') || error.message.includes('not found') || error.message.includes('supported')) {
+        const msg = String(error.message || '');
+        if (
+          msg.includes('404') ||
+          msg.includes('not found') ||
+          msg.includes('supported') ||
+          msg.includes('503') ||
+          msg.includes('429') ||
+          msg.includes('Service Unavailable') ||
+          msg.includes('high demand') ||
+          msg.includes('overloaded')
+        ) {
           continue;
         }
         throw error;
