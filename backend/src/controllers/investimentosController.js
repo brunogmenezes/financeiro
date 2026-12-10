@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const { registrarLog } = require('./logsController');
 const geminiService = require('../services/geminiService');
 const {
+  BrapiError,
   normalizarTickerB3,
   isTipoNegociadoB3,
   buscarCotacaoB3,
@@ -117,22 +118,37 @@ exports.getAll = async (req, res) => {
   }
 };
 
-// Buscar cotação pontual na B3
+// Buscar cotação pontual ou em lote na B3 (ex: /cotacao/PETR4 ou /cotacao/PETR4,VALE3)
 exports.getCotacaoB3 = async (req, res) => {
   try {
-    const { ticker } = req.params;
-    const normalizado = normalizarTickerB3(ticker);
-    if (!normalizado) {
+    const rawParam = String(req.params.ticker || '');
+    const tickers = rawParam.split(',').map(normalizarTickerB3).filter(Boolean);
+    if (tickers.length === 0) {
       return res.status(400).json({ error: 'Informe um ticker válido da B3 (ex: PETR4, MXRF11, IVVB11).' });
     }
 
-    const cotacao = await buscarCotacaoB3(normalizado);
-    if (!cotacao) {
-      return res.status(404).json({ error: `Cotação não encontrada na B3 para "${normalizado}". Você pode informar o preço manualmente.` });
+    if (tickers.length === 1) {
+      const cotacao = await buscarCotacaoB3(tickers[0]);
+      if (!cotacao) {
+        return res.status(404).json({ error: `Cotação não encontrada na B3 para "${tickers[0]}". Você pode informar o preço manualmente.` });
+      }
+      return res.json(cotacao);
     }
 
-    res.json(cotacao);
+    const { resultados, falhas } = await buscarCotacoesB3EmLote(tickers);
+    const lista = tickers.map(t => resultados[t]).filter(Boolean);
+    if (lista.length === 0) {
+      return res.status(404).json({ error: `Nenhuma cotação encontrada na B3 para: ${tickers.join(', ')}.`, falhas });
+    }
+
+    return res.json({ results: lista, falhas });
   } catch (error) {
+    if (error instanceof BrapiError) {
+      if (error.status === 429 && error.retryAfter) {
+        res.set('Retry-After', String(error.retryAfter));
+      }
+      return res.status(error.status).json({ error: error.message, code: error.code });
+    }
     console.error('Erro ao consultar cotação B3:', error);
     res.status(500).json({ error: 'Erro ao consultar cotação na B3' });
   }
@@ -180,15 +196,19 @@ exports.create = async (req, res) => {
 
     // Se for ativo B3 e não veio preço atual (ou pediu busca automática), tenta buscar na B3
     if (isTipoNegociadoB3(tipoNorm) && tickerNorm && (buscar_cotacao || pAtual <= 0 || !nomeFinal)) {
-      const cotacao = await buscarCotacaoB3(tickerNorm);
-      if (cotacao) {
-        if (pAtual <= 0 || buscar_cotacao) {
-          pAtual = cotacao.preco;
-          ultimaCotacaoEm = new Date();
+      try {
+        const cotacao = await buscarCotacaoB3(tickerNorm);
+        if (cotacao) {
+          if (pAtual <= 0 || buscar_cotacao) {
+            pAtual = cotacao.preco;
+            ultimaCotacaoEm = new Date();
+          }
+          if (!nomeFinal && cotacao.nome) {
+            nomeFinal = cotacao.nome;
+          }
         }
-        if (!nomeFinal && cotacao.nome) {
-          nomeFinal = cotacao.nome;
-        }
+      } catch (cotErr) {
+        console.warn(`Aviso ao buscar cotação inicial de ${tickerNorm}:`, cotErr.message);
       }
     }
 
@@ -433,6 +453,12 @@ exports.atualizarCotacoesB3 = async (req, res) => {
         : 'Não foi possível obter cotações da B3 no momento.'
     });
   } catch (error) {
+    if (error instanceof BrapiError) {
+      if (error.status === 429 && error.retryAfter) {
+        res.set('Retry-After', String(error.retryAfter));
+      }
+      return res.status(error.status).json({ error: error.message, code: error.code });
+    }
     console.error('Erro ao atualizar cotações B3:', error);
     res.status(500).json({ error: 'Erro ao atualizar cotações na B3' });
   }
