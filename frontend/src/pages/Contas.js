@@ -1,10 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getContas, createConta, updateConta, deleteConta, generatePixSubscription, checkSubscriptionStatus } from '../services/api';
+import { getContas, createConta, updateConta, deleteConta, generatePixSubscription, checkSubscriptionStatus, getInvestimentos } from '../services/api';
+import InvestimentosModal from '../components/InvestimentosModal';
 import './Contas.css';
 
 function Contas() {
   const [contas, setContas] = useState([]);
+  const [investimentos, setInvestimentos] = useState([]);
+  const [contaInvestimentoSelecionada, setContaInvestimentoSelecionada] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showProLimitModal, setShowProLimitModal] = useState(false);
@@ -66,6 +69,7 @@ function Contas() {
 
   useEffect(() => {
     loadContas();
+    loadInvestimentos();
     return () => { if (pollingRef.current) clearInterval(pollingRef.current); };
   }, []);
 
@@ -78,6 +82,15 @@ function Contas() {
       if (error.response?.status === 401) {
         navigate('/');
       }
+    }
+  };
+
+  const loadInvestimentos = async () => {
+    try {
+      const response = await getInvestimentos();
+      setInvestimentos(response.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar investimentos:', error);
     }
   };
 
@@ -205,6 +218,15 @@ function Contas() {
                     </td>
                     <td className="actions-column">
                       <div className="actions-cell">
+                        {conta.tipo === 'Conta Investimento' && (
+                          <button
+                            className="btn-investimentos"
+                            onClick={() => setContaInvestimentoSelecionada(conta)}
+                            title="Gerenciar ativos e cotações B3"
+                          >
+                            📈 Ativos ({investimentos.filter(a => Number(a.conta_id) === Number(conta.id)).length})
+                          </button>
+                        )}
                         <button className="btn-edit" onClick={() => handleEdit(conta)} title="Editar Conta">
                           ✏️
                         </button>
@@ -412,6 +434,15 @@ function Contas() {
           </div>
         </div>
       )}
+
+      {/* Modal de Carteira de Investimentos / B3 */}
+      <InvestimentosModal
+        isOpen={!!contaInvestimentoSelecionada}
+        onClose={() => setContaInvestimentoSelecionada(null)}
+        conta={contaInvestimentoSelecionada}
+        onUpdated={() => { loadContas(); loadInvestimentos(); }}
+        onToast={triggerToast}
+      />
     </div>
   );
 }

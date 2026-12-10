@@ -17,7 +17,13 @@ import {
 import WelcomeWizard from '../components/WelcomeWizard';
 import InvoiceImportModal from '../components/InvoiceImportModal';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
-import { saldosContasMarkdown, saldosContasCsv } from '../utils/saldosContas';
+import InvestimentosModal from '../components/InvestimentosModal';
+import {
+  saldosContasMarkdown,
+  saldosContasCsv,
+  carteiraInvestimentosMarkdown,
+  carteiraInvestimentosCsv
+} from '../utils/saldosContas';
 import { 
   getDashboard, 
   getLancamentos, 
@@ -25,6 +31,7 @@ import {
   updateLancamento, 
   createLancamento, 
   getContas, 
+  getInvestimentos,
   togglePagoLancamento,
   getCategorias,
   getSubcategorias,
@@ -54,6 +61,8 @@ function Dashboard() {
   const [dashboardData, setDashboardData] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
   const [contas, setContas] = useState([]);
+  const [investimentos, setInvestimentos] = useState([]);
+  const [contaInvestimentoModal, setContaInvestimentoModal] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showProLimitModal, setShowProLimitModal] = useState(false);
@@ -190,6 +199,7 @@ function Dashboard() {
     loadDashboard();
     loadLancamentos();
     loadContas();
+    loadInvestimentos();
     loadCategorias();
     loadEntradasProjetivas();
     loadSubPrice();
@@ -446,6 +456,15 @@ function Dashboard() {
       setContas(response.data);
     } catch (error) {
       console.error('Erro ao carregar contas:', error);
+    }
+  };
+
+  const loadInvestimentos = async () => {
+    try {
+      const response = await getInvestimentos();
+      setInvestimentos(response.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar investimentos:', error);
     }
   };
 
@@ -951,6 +970,9 @@ function Dashboard() {
     }
     markdown += `- **Saldo Líquido:** R$ ${formatarMoeda(saldo)}\n\n`;
     markdown += saldosContasMarkdown(contas);
+    if (investimentos.length > 0) {
+      markdown += carteiraInvestimentosMarkdown(investimentos);
+    }
     markdown += `### 📋 Tabela de Lançamentos\n\n`;
     markdown += `| Data | Tipo | Descrição | Conta | Categoria | Subcategoria | Valor | Situação |\n`;
     markdown += `| :--- | :--- | :-------- | :---- | :-------- | :----------- | ----: | :------- |\n`;
@@ -986,6 +1008,9 @@ function Dashboard() {
     markdown += `3. Alertas sobre contas pendentes, vencimentos e liquidez (considere lançamentos de Pagamento Fatura como pagamentos já efetuados para abater a fatura de cada cartão).\n`;
     markdown += `4. Plano de ação com 3 a 5 recomendações práticas para otimizar meu orçamento.\n`;
     markdown += `5. Considerando o saldo atual de cada conta, as faturas dos cartões e os pagamentos de fatura já realizados, diga se consigo quitar as pendências, de qual conta pagar cada uma e em que ordem.\n`;
+    if (investimentos.length > 0) {
+      markdown += `6. Avalie também a composição, diversificação e rentabilidade da minha carteira de investimentos.\n`;
+    }
 
     try {
       await navigator.clipboard.writeText(markdown);
@@ -1055,6 +1080,10 @@ function Dashboard() {
 
     const blocoSaldos = saldosContasCsv(contas);
     if (blocoSaldos) csv += `\n${blocoSaldos}`;
+    if (investimentos.length > 0) {
+      const blocoInv = carteiraInvestimentosCsv(investimentos);
+      if (blocoInv) csv += `\n${blocoInv}`;
+    }
 
     const filename = `lancamentos_${filterMes === 'TODOS' ? 'geral' : filterMes}_${new Date().toLocaleDateString('en-CA')}.csv`;
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -1969,6 +1998,40 @@ function Dashboard() {
                           {conta.descricao && (
                             <div className="conta-descricao">{conta.descricao}</div>
                           )}
+                          {conta.tipo === 'Conta Investimento' && (() => {
+                            const ativosConta = investimentos.filter(a => Number(a.conta_id) === Number(conta.id));
+                            const totalAplic = ativosConta.reduce((s, a) => s + (parseFloat(a.quantidade) || 0) * (parseFloat(a.preco_medio) || 0), 0);
+                            const totalAt = ativosConta.reduce((s, a) => {
+                              const pm = parseFloat(a.preco_medio) || 0;
+                              const pa = parseFloat(a.preco_atual) > 0 ? parseFloat(a.preco_atual) : pm;
+                              return s + (parseFloat(a.quantidade) || 0) * pa;
+                            }, 0);
+                            const rent = totalAplic > 0 ? ((totalAt - totalAplic) / totalAplic) * 100 : null;
+                            return (
+                              <div className="conta-inv-footer">
+                                <span className="conta-inv-summary">
+                                  {ativosConta.length === 0
+                                    ? 'Sem ativos cadastrados'
+                                    : `${ativosConta.length} ${ativosConta.length === 1 ? 'ativo' : 'ativos'}`}
+                                  {rent !== null && mostrarValores && (
+                                    <strong className={rent >= 0 ? 'positivo' : 'negativo'}>
+                                      {' '}• {rent >= 0 ? '+' : ''}{rent.toFixed(1)}%
+                                    </strong>
+                                  )}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="btn-conta-inv-gerenciar"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setContaInvestimentoModal(conta);
+                                  }}
+                                >
+                                  📈 Ativos / B3
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })}
@@ -3471,6 +3534,16 @@ function Dashboard() {
         filterConta={filterConta}
         filterAtraso={filterAtraso}
         contas={contas}
+        investimentos={investimentos}
+        onToast={triggerToast}
+      />
+
+      {/* Modal de Carteira de Investimentos / B3 */}
+      <InvestimentosModal
+        isOpen={!!contaInvestimentoModal}
+        onClose={() => setContaInvestimentoModal(null)}
+        conta={contaInvestimentoModal}
+        onUpdated={() => { loadContas(); loadInvestimentos(); }}
         onToast={triggerToast}
       />
     </div>

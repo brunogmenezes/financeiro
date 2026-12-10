@@ -1,6 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import './ExportLancamentosModal.css';
-import { gerarResumoContas, saldosContasMarkdown, saldosContasTexto, saldosContasCsv } from '../utils/saldosContas';
+import {
+  gerarResumoContas,
+  saldosContasMarkdown,
+  saldosContasTexto,
+  saldosContasCsv,
+  gerarResumoInvestimentos,
+  carteiraInvestimentosMarkdown,
+  carteiraInvestimentosTexto,
+  carteiraInvestimentosCsv
+} from '../utils/saldosContas';
 
 const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -26,6 +35,7 @@ function ExportLancamentosModal({
   filterConta = 'TODAS',
   filterAtraso = false,
   contas = [],
+  investimentos = [],
   totais = {},
   onToast = () => {}
 }) {
@@ -33,6 +43,7 @@ function ExportLancamentosModal({
   const [includeAiPrompt, setIncludeAiPrompt] = useState(true);
   const [includeTotals, setIncludeTotals] = useState(true);
   const [includeSaldos, setIncludeSaldos] = useState(true);
+  const [includeInvestimentos, setIncludeInvestimentos] = useState(true);
   const [includePagamentoFatura, setIncludePagamentoFatura] = useState(true);
   const [copied, setCopied] = useState(false);
   const [selectedMeses, setSelectedMeses] = useState([]);
@@ -310,6 +321,7 @@ function ExportLancamentosModal({
       }
 
       if (includeSaldos) output += saldosContasMarkdown(contas);
+      if (includeInvestimentos && investimentos.length > 0) output += carteiraInvestimentosMarkdown(investimentos);
 
       output += `### 📋 Tabela de Lançamentos\n\n`;
       output += `| Data | Tipo | Descrição | Conta | Categoria | Subcategoria | Valor | Situação |\n`;
@@ -337,6 +349,10 @@ function ExportLancamentosModal({
         }
         if (includeSaldos) {
           output += `${multiMes ? 6 : 5}. **Uso dos Saldos Atuais**: Considerando o saldo atual de cada conta (por categoria), as faturas dos cartões e os pagamentos de fatura já realizados, diga se consigo quitar as saídas pendentes, de qual conta pagar cada uma e em que ordem, preservando uma reserva mínima.\n`;
+        }
+        if (includeInvestimentos && investimentos.length > 0) {
+          const nextNum = 5 + (multiMes ? 1 : 0) + (includeSaldos ? 1 : 0);
+          output += `${nextNum}. **Análise da Carteira de Investimentos**: Avalie a diversificação por classe de ativo, concentração em ativos individuais e rentabilidade da carteira apresentada, sugerindo ajustes alinhados ao fluxo de caixa e reserva de emergência.\n`;
         }
       }
     } else if (formatType === 'aligned') {
@@ -406,6 +422,7 @@ function ExportLancamentosModal({
       }
 
       if (includeSaldos) output += saldosContasTexto(contas);
+      if (includeInvestimentos && investimentos.length > 0) output += carteiraInvestimentosTexto(investimentos);
 
       output += `${pad('DATA', colWidths.data)} | ${pad('TIPO', colWidths.tipo)} | ${pad('DESCRIÇÃO', colWidths.descricao)} | ${pad('CONTA', colWidths.conta)} | ${pad('CATEGORIA', colWidths.categoria)} | ${pad('SUBCATEGORIA', colWidths.subcategoria)} | ${pad('VALOR (R$)', colWidths.valor, true)} | ${pad('SITUAÇÃO', colWidths.situacao)}\n`;
       output += `${lineDivider}\n`;
@@ -420,6 +437,7 @@ function ExportLancamentosModal({
         output += `Analise a saúde financeira acima com base nos dados alinhados. Forneça diagnóstico, alertas de contas pendentes e dicas de economia.\n`;
         output += `Considere os lançamentos do tipo Pagamento Fatura como pagamentos já efetuados para abater a fatura de cada cartão de crédito.\n`;
         if (includeSaldos) output += `Use o saldo atual das contas para indicar se é possível quitar as pendências, de qual conta pagar e em que ordem.\n`;
+        if (includeInvestimentos && investimentos.length > 0) output += `Avalie também a composição, diversificação e rentabilidade da carteira de investimentos.\n`;
       }
     } else if (formatType === 'csv') {
       // CSV com delimitador ; e UTF-8
@@ -469,6 +487,11 @@ function ExportLancamentosModal({
         const blocoSaldos = saldosContasCsv(contas);
         if (blocoSaldos) output += `\n${blocoSaldos}`;
       }
+
+      if (includeInvestimentos && investimentos.length > 0) {
+        const blocoInv = carteiraInvestimentosCsv(investimentos);
+        if (blocoInv) output += `\n${blocoInv}`;
+      }
     } else if (formatType === 'json') {
       const payload = {
         meta: {
@@ -488,13 +511,14 @@ function ExportLancamentosModal({
           resumoMensal: resumoMensal.map(({ label, ...r }) => ({ ...r, mesLabel: label }))
         },
         ...(includeSaldos ? { saldosContas: gerarResumoContas(contas) } : {}),
+        ...(includeInvestimentos && investimentos.length > 0 ? { carteiraInvestimentos: gerarResumoInvestimentos(investimentos) } : {}),
         lancamentos: dadosExportacao
       };
       output = JSON.stringify(payload, null, 2);
     }
 
     return output;
-  }, [dadosExportacao, mesesOrdenados, formatType, includeAiPrompt, includeTotals, includeSaldos, includePagamentoFatura, contas, totais, filterMes, filterTipo, filterConta, filterCategoria, filterAtraso]);
+  }, [dadosExportacao, mesesOrdenados, formatType, includeAiPrompt, includeTotals, includeSaldos, includeInvestimentos, includePagamentoFatura, contas, investimentos, totais, filterMes, filterTipo, filterConta, filterCategoria, filterAtraso]);
 
   if (!isOpen) return null;
 
@@ -676,6 +700,14 @@ function ExportLancamentosModal({
                   onChange={e => setIncludeSaldos(e.target.checked)} 
                 />
                 <span>Saldo Atual das Contas</span>
+              </label>
+              <label className="toggle-label">
+                <input 
+                  type="checkbox" 
+                  checked={includeInvestimentos} 
+                  onChange={e => setIncludeInvestimentos(e.target.checked)} 
+                />
+                <span>Composição dos Investimentos</span>
               </label>
               <label className="toggle-label">
                 <input 

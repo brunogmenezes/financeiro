@@ -62,6 +62,30 @@ async function ensureOptionalColumns() {
     // Garantir coluna recorrente na tabela lancamentos
     await pool.query('ALTER TABLE lancamentos ADD COLUMN IF NOT EXISTS recorrente BOOLEAN DEFAULT false');
     console.log('✅ Migração de coluna recorrente aplicada com sucesso na tabela lancamentos.');
+
+    // Garantir tabela de ativos de contas de investimento
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS investimentos_ativos (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+        tipo_ativo VARCHAR(50) NOT NULL DEFAULT 'acao',
+        ticker VARCHAR(30),
+        nome VARCHAR(180) NOT NULL,
+        quantidade NUMERIC(18, 6) NOT NULL DEFAULT 1,
+        preco_medio NUMERIC(18, 6) NOT NULL DEFAULT 0,
+        preco_atual NUMERIC(18, 6) NOT NULL DEFAULT 0,
+        taxa_rentabilidade VARCHAR(100),
+        data_compra DATE,
+        data_vencimento DATE,
+        observacoes TEXT,
+        ultima_cotacao_em TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_investimentos_ativos_usuario_conta ON investimentos_ativos(usuario_id, conta_id)');
+    console.log('✅ Migração da tabela investimentos_ativos aplicada com sucesso.');
   } catch (error) {
     console.error('Erro ao garantir colunas opcionais:', error.message);
   }

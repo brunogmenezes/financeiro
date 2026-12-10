@@ -3867,3 +3867,50 @@
   transform: scale(1.1) rotate(360deg) !important;
   box-shadow: 0 15px 30px -5px rgba(124, 58, 237, 0.4);
 }
+
+/* Rodapé de Ativos / B3 nos cards de Conta Investimento */
+.conta-inv-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.conta-inv-summary {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.conta-inv-summary strong.positivo {
+  color: #059669;
+}
+
+.conta-inv-summary strong.negativo {
+  color: #dc2626;
+}
+
+.btn-conta-inv-gerenciar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-conta-inv-gerenciar:hover {
+  background: #d1fae5;
+  border-color: #34d399;
+  transform: translateY(-1px);
+}

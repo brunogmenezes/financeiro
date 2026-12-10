@@ -6,6 +6,7 @@ import {
   updateLancamento, 
   deleteLancamento, 
   getContas,
+  getInvestimentos,
   getCategorias,
   getSubcategorias,
   togglePagoLancamento,
@@ -15,12 +16,18 @@ import {
 } from '../services/api';
 import { useRef } from 'react';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
-import { saldosContasMarkdown, saldosContasCsv } from '../utils/saldosContas';
+import {
+  saldosContasMarkdown,
+  saldosContasCsv,
+  carteiraInvestimentosMarkdown,
+  carteiraInvestimentosCsv
+} from '../utils/saldosContas';
 import './Lancamentos.css';
 
 function Lancamentos() {
   const [lancamentos, setLancamentos] = useState([]);
   const [contas, setContas] = useState([]);
+  const [investimentos, setInvestimentos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [subcategorias, setSubcategorias] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -84,6 +91,7 @@ function Lancamentos() {
   useEffect(() => {
     loadLancamentos();
     loadContas();
+    loadInvestimentos();
     loadCategorias();
     return () => { if (pollingRef.current) clearInterval(pollingRef.current); };
     // eslint-disable-next-line
@@ -138,6 +146,15 @@ function Lancamentos() {
       setContas(response.data);
     } catch (error) {
       console.error('Erro ao carregar contas:', error);
+    }
+  };
+
+  const loadInvestimentos = async () => {
+    try {
+      const response = await getInvestimentos();
+      setInvestimentos(response.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar investimentos:', error);
     }
   };
 
@@ -253,6 +270,9 @@ function Lancamentos() {
     }
     markdown += `- **Saldo Líquido:** R$ ${formatarMoeda(saldo)}\n\n`;
     markdown += saldosContasMarkdown(contas);
+    if (investimentos.length > 0) {
+      markdown += carteiraInvestimentosMarkdown(investimentos);
+    }
     markdown += `### 📋 Tabela de Lançamentos\n\n`;
     markdown += `| Data | Tipo | Descrição | Conta | Categoria | Subcategoria | Valor | Situação |\n`;
     markdown += `| :--- | :--- | :-------- | :---- | :-------- | :----------- | ----: | :------- |\n`;
@@ -288,6 +308,9 @@ function Lancamentos() {
     markdown += `3. Alertas sobre contas pendentes, vencimentos e liquidez (considere lançamentos de Pagamento Fatura como pagamentos já efetuados para abater a fatura de cada cartão).\n`;
     markdown += `4. Plano de ação com 3 a 5 recomendações práticas para otimizar meu orçamento.\n`;
     markdown += `5. Considerando o saldo atual de cada conta, as faturas dos cartões e os pagamentos de fatura já realizados, diga se consigo quitar as pendências, de qual conta pagar cada uma e em que ordem.\n`;
+    if (investimentos.length > 0) {
+      markdown += `6. Avalie também a composição, diversificação e rentabilidade da minha carteira de investimentos.\n`;
+    }
 
     try {
       await navigator.clipboard.writeText(markdown);
@@ -361,6 +384,10 @@ function Lancamentos() {
 
     const blocoSaldos = saldosContasCsv(contas);
     if (blocoSaldos) csv += `\n${blocoSaldos}`;
+    if (investimentos.length > 0) {
+      const blocoInv = carteiraInvestimentosCsv(investimentos);
+      if (blocoInv) csv += `\n${blocoInv}`;
+    }
 
     const filename = `lancamentos_${filterMes === 'TODOS' ? 'geral' : filterMes}_${new Date().toLocaleDateString('en-CA')}.csv`;
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -1180,6 +1207,7 @@ function Lancamentos() {
         filterTipo={filterTipo}
         filterCategoria={filterCategoria}
         contas={contas}
+        investimentos={investimentos}
         onToast={triggerToast}
       />
     </div>

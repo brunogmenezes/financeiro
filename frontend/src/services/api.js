@@ -107,4 +107,16 @@ export const createLembrete = (data) => api.post('/lembretes', data);
 export const updateLembrete = (id, data) => api.put(`/lembretes/${id}`, data);
 export const deleteLembrete = (id) => api.delete(`/lembretes/${id}`);
 
+// Investimentos / B3
+export const getInvestimentos = (contaId) => api.get('/investimentos', { params: contaId ? { conta_id: contaId } : {} });
+export const createInvestimento = (data) => api.post('/investimentos', data);
+export const updateInvestimento = (id, data) => api.put(`/investimentos/${id}`, data);
+export const deleteInvestimento = (id) => api.delete(`/investimentos/${id}`);
+export const getCotacaoB3 = (ticker) => api.get(`/investimentos/cotacao/${encodeURIComponent(ticker)}`);
+export const atualizarCotacoesB3 = (conta_id) => api.post('/investimentos/atualizar-cotacoes', conta_id ? { conta_id } : {});
+export const analyzeBrokerageNote = (formData) => api.post('/investimentos/analyze-note', formData, {
+  headers: { 'Content-Type': 'multipart/form-data' }
+});
+export const confirmInvestimentosImport = (data) => api.post('/investimentos/confirm-import', data);
+
 export default api;
