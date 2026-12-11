@@ -556,6 +556,30 @@ function Lancamentos() {
     setShowModal(true);
   };
 
+  // Atalho do botão central '+' na barra inferior mobile (Bottom Nav)
+  useEffect(() => {
+    const onNovoLancamento = () => {
+      setEditingLancamento(null);
+      setFormData({
+        descricao: '',
+        valor: '',
+        tipo: 'saida',
+        data: new Date().toLocaleDateString('en-CA'),
+        conta_id: contas.length > 0 ? contas[0].id : '',
+        categoria_id: '',
+        subcategoria_id: '',
+        parcelado: false,
+        recorrente: false,
+        num_parcelas: 1,
+        pago: false
+      });
+      setSubcategorias([]);
+      setShowModal(true);
+    };
+    window.addEventListener('prospera:novo-lancamento', onNovoLancamento);
+    return () => window.removeEventListener('prospera:novo-lancamento', onNovoLancamento);
+  }, [contas]);
+
   return (
     <div className="page-container lancamentos-page-container">
 

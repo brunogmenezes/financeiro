@@ -1,11 +1,27 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login, register, googleLogin } from '../services/api';
 import { GoogleLogin } from '@react-oauth/google';
+import {
+  TrendingUp,
+  Sparkles,
+  ShieldCheck,
+  PieChart,
+  Mail,
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2
+} from 'lucide-react';
+import { login, register, googleLogin } from '../services/api';
 import './Login.css';
 
 function Login() {
   const [isRegister, setIsRegister] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
@@ -27,126 +43,247 @@ function Login() {
   const handleAuthSuccess = (response) => {
     localStorage.setItem('token', response.data.token);
     localStorage.setItem('user', JSON.stringify(response.data.user));
-    
-    // Aplicar tema do usuário
+
     const tema = response.data.user.cor_tema || 'roxo';
     document.documentElement.setAttribute('data-theme', tema);
-    
-    navigate('/dashboard');
+
+    navigate(response.data.user.is_admin ? '/manager' : '/dashboard');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+    setSubmitting(true);
 
     try {
       if (isRegister) {
         await register(formData.nome, formData.email, formData.senha);
-        triggerToast('Usuário registrado com sucesso! Faça login.');
+        triggerToast('Conta criada com sucesso! Faça login para continuar.');
         setIsRegister(false);
-        setFormData({ nome: '', email: '', senha: '' });
+        setFormData({ nome: '', email: formData.email, senha: '' });
       } else {
         const response = await login(formData.email, formData.senha);
         handleAuthSuccess(response);
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Erro ao processar requisição');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
     try {
+      setError('');
+      setSubmitting(true);
       const response = await googleLogin(credentialResponse.credential);
       handleAuthSuccess(response);
     } catch (err) {
       setError('Erro ao autenticar com Google');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-        <h1>Prospera</h1>
-        <h2>{isRegister ? 'Criar Conta' : 'Login'}</h2>
+    <div className="login-page">
+      {/* Painel esquerdo (Branding & Proposta de Valor - Desktop) */}
+      <section className="login-hero">
+        <div className="login-hero-inner">
+          <div className="login-brand">
+            <div className="login-brand-mark">
+              <TrendingUp size={22} strokeWidth={2.4} />
+            </div>
+            <div>
+              <span className="login-brand-title">Prospera</span>
+              <span className="login-brand-sub">Gestão Financeira Inteligente</span>
+            </div>
+          </div>
 
-        {error && <div className="error-message">{error}</div>}
+          <div className="login-hero-copy">
+            <h2>Clareza total sobre o seu dinheiro, todos os dias.</h2>
+            <p>
+              Organize contas, cartões de crédito, metas e carteira B3 com ajuda de um Consultor Financeiro IA sempre conectado aos seus números reais.
+            </p>
+          </div>
 
-        <div className="social-login">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => setError('Falha no login com Google')}
-            useOneTap
-            theme="filled_blue"
-            shape="pill"
-            text={isRegister ? 'signup_with' : 'signin_with'}
-            width="350"
-          />
+          <div className="login-features">
+            <div className="login-feature-item">
+              <span className="login-feature-icon"><Sparkles size={18} strokeWidth={2} /></span>
+              <div>
+                <strong>Consultor IA por texto ou voz</strong>
+                <span>Lance gastos falando e receba diagnósticos práticos na hora.</span>
+              </div>
+            </div>
+            <div className="login-feature-item">
+              <span className="login-feature-icon"><PieChart size={18} strokeWidth={2} /></span>
+              <div>
+                <strong>Carteira B3 e Renda Fixa</strong>
+                <span>Cotações automáticas da B3 e importação de extratos em PDF com IA.</span>
+              </div>
+            </div>
+            <div className="login-feature-item">
+              <span className="login-feature-icon"><ShieldCheck size={18} strokeWidth={2} /></span>
+              <div>
+                <strong>Feito para celular e computador</strong>
+                <span>Experiência rápida, segura e sincronizada onde você estiver.</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="login-hero-footer">
+            <span>© {new Date().getFullYear()} Prospera • Dados protegidos e isolados por conta</span>
+          </div>
         </div>
+      </section>
 
-        <div className="divider">
-          <span>ou</span>
-        </div>
+      {/* Painel direito (Formulário Clean Fintech) */}
+      <section className="login-form-side">
+        <div className="login-card">
+          {/* Header mobile da marca */}
+          <div className="login-mobile-brand">
+            <div className="login-brand-mark">
+              <TrendingUp size={20} strokeWidth={2.4} />
+            </div>
+            <span className="login-mobile-title">Prospera</span>
+          </div>
 
-        <form onSubmit={handleSubmit}>
-          {isRegister && (
-            <div className="form-group">
-              <label>Nome</label>
-              <input
-                type="text"
-                name="nome"
-                value={formData.nome}
-                onChange={handleChange}
-                placeholder="Seu nome completo"
-                required
-              />
+          <div className="login-card-header">
+            <h1>{isRegister ? 'Crie sua conta' : 'Bem-vindo de volta'}</h1>
+            <p>
+              {isRegister
+                ? 'Comece gratuitamente e organize suas finanças em minutos.'
+                : 'Entre para acessar seu painel financeiro e consultor IA.'}
+            </p>
+          </div>
+
+          <div className="login-mode-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isRegister}
+              className={`login-mode-tab ${!isRegister ? 'active' : ''}`}
+              onClick={() => { setIsRegister(false); setError(''); }}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRegister}
+              className={`login-mode-tab ${isRegister ? 'active' : ''}`}
+              onClick={() => { setIsRegister(true); setError(''); }}
+            >
+              Criar conta
+            </button>
+          </div>
+
+          {error && (
+            <div className="login-error-banner" role="alert">
+              <AlertCircle size={17} strokeWidth={2.2} />
+              <span>{error}</span>
             </div>
           )}
 
-          <div className="form-group">
-            <label>{isRegister ? 'E-mail' : 'E-mail ou Usuário'}</label>
-            <input
-              type={isRegister ? 'email' : 'text'}
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder={isRegister ? 'exemplo@email.com' : 'E-mail ou usuário admin'}
-              required
+          <div className="login-social">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => setError('Falha no login com Google')}
+              useOneTap
+              theme="outline"
+              shape="rectangular"
+              size="large"
+              text={isRegister ? 'signup_with' : 'signin_with'}
+              width="280"
             />
           </div>
 
-          <div className="form-group">
-            <label>Senha</label>
-            <input
-              type="password"
-              name="senha"
-              value={formData.senha}
-              onChange={handleChange}
-              placeholder="Sua senha secreta"
-              required
-            />
+          <div className="login-divider">
+            <span>ou continue com e-mail</span>
           </div>
 
-          <button type="submit" className="btn-primary">
-            {isRegister ? 'Registrar Agora' : 'Entrar na Conta'}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="login-form">
+            {isRegister && (
+              <div className="login-field">
+                <label htmlFor="login-nome">Nome completo</label>
+                <div className="login-input-wrap">
+                  <User size={17} className="login-input-icon" />
+                  <input
+                    id="login-nome"
+                    type="text"
+                    name="nome"
+                    value={formData.nome}
+                    onChange={handleChange}
+                    placeholder="Seu nome completo"
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+              </div>
+            )}
 
-        <p className="toggle-mode">
-          {isRegister ? 'Já possui uma conta?' : 'Ainda não tem conta?'}
-          <button onClick={() => setIsRegister(!isRegister)}>
-            {isRegister ? 'Fazer Login' : 'Cadastre-se grátis'}
-          </button>
-        </p>
-      </div>
+            <div className="login-field">
+              <label htmlFor="login-email">{isRegister ? 'E-mail' : 'E-mail ou usuário'}</label>
+              <div className="login-input-wrap">
+                <Mail size={17} className="login-input-icon" />
+                <input
+                  id="login-email"
+                  type={isRegister ? 'email' : 'text'}
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder={isRegister ? 'voce@email.com' : 'voce@email.com'}
+                  autoComplete="username"
+                  required
+                />
+              </div>
+            </div>
 
-      {/* Notificação Toast */}
+            <div className="login-field">
+              <label htmlFor="login-senha">Senha</label>
+              <div className="login-input-wrap">
+                <Lock size={17} className="login-input-icon" />
+                <input
+                  id="login-senha"
+                  type={showPassword ? 'text' : 'password'}
+                  name="senha"
+                  value={formData.senha}
+                  onChange={handleChange}
+                  placeholder="••••••••"
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  required
+                />
+                <button
+                  type="button"
+                  className="login-eye-btn"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="login-submit-btn" disabled={submitting}>
+              <span>{submitting ? 'Processando...' : isRegister ? 'Criar conta grátis' : 'Entrar na conta'}</span>
+              {!submitting && <ArrowRight size={17} strokeWidth={2.2} />}
+            </button>
+          </form>
+
+          <p className="login-switch-text">
+            {isRegister ? 'Já possui uma conta?' : 'Ainda não tem conta?'}
+            <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); }}>
+              {isRegister ? 'Fazer login' : 'Cadastre-se grátis'}
+            </button>
+          </p>
+        </div>
+      </section>
+
       {toast.show && (
-        <div className={`toast ${toast.type}`}>
-          <div className="toast-content">
-            <span className="toast-icon">{toast.type === 'success' ? '✅' : '❌'}</span>
-            <span className="toast-message">{toast.message}</span>
-          </div>
-          <div className="toast-progress"></div>
+        <div className={`login-toast ${toast.type}`}>
+          {toast.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+          <span>{toast.message}</span>
         </div>
       )}
     </div>

@@ -1,5 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  TrendingUp,
+  LayoutDashboard,
+  ArrowLeftRight,
+  Wallet,
+  Bell,
+  FolderKanban,
+  Crown,
+  History,
+  Mail,
+  Settings,
+  User,
+  LogOut,
+  ChevronUp,
+  Menu,
+  X,
+  Plus,
+  Sparkles
+} from 'lucide-react';
 import ProfileModal from './ProfileModal';
 import './Sidebar.css';
 
@@ -22,6 +41,24 @@ function Sidebar() {
     setIsMobileOpen(false);
   };
 
+  const handleQuickNewLancamento = () => {
+    setIsMobileOpen(false);
+    if (location.pathname === '/dashboard' || location.pathname === '/lancamentos') {
+      window.dispatchEvent(new CustomEvent('prospera:novo-lancamento'));
+    } else {
+      navigate('/dashboard?novo=1');
+    }
+  };
+
+  const handleQuickOpenIA = () => {
+    setIsMobileOpen(false);
+    if (location.pathname === '/dashboard') {
+      window.dispatchEvent(new CustomEvent('prospera:abrir-ia'));
+    } else {
+      navigate('/dashboard?ia=1');
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (profileOpen && profileRef.current && !profileRef.current.contains(event.target)) {
@@ -36,93 +73,140 @@ function Sidebar() {
 
   const getInitials = (name) => {
     if (!name) return 'U';
-    const names = name.split(' ');
+    const names = name.trim().split(/\s+/);
     if (names.length >= 2) return (names[0][0] + names[names.length - 1][0]).toUpperCase();
     return name[0].toUpperCase();
   };
 
   return (
     <>
-      {/* Mobile Toggle Button */}
-      <button 
-        className={`mobile-toggle-btn ${isMobileOpen ? 'active' : ''}`}
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
-        aria-label="Toggle Menu"
-      >
-        <span className="hamburger-box">
-          <span className="hamburger-inner"></span>
-        </span>
-      </button>
+      {/* Mobile Clean Top Header (<= 768px) */}
+      <header className="mobile-topbar">
+        <button
+          type="button"
+          className="mobile-topbar-brand"
+          onClick={() => handleNavigate(user.is_admin ? '/manager' : '/dashboard')}
+        >
+          <span className="mobile-brand-mark">
+            <TrendingUp size={17} strokeWidth={2.4} />
+          </span>
+          <span className="mobile-brand-name">Prospera</span>
+          {(user.is_pro || user.is_admin) && (
+            <span className="brand-pro-pill">{user.is_admin ? 'ADMIN' : 'PRO'}</span>
+          )}
+        </button>
+
+        <div className="mobile-topbar-actions">
+          <button
+            type="button"
+            className="mobile-avatar-btn"
+            onClick={() => setShowProfileModal(true)}
+            aria-label="Meu Perfil"
+            title="Meu Perfil"
+          >
+            {getInitials(user.nome)}
+          </button>
+          <button
+            type="button"
+            className={`mobile-menu-btn ${isMobileOpen ? 'active' : ''}`}
+            onClick={() => setIsMobileOpen(!isMobileOpen)}
+            aria-label="Abrir Menu"
+          >
+            {isMobileOpen ? <X size={20} strokeWidth={2.2} /> : <Menu size={20} strokeWidth={2.2} />}
+          </button>
+        </div>
+      </header>
 
       {/* Mobile Overlay */}
       {isMobileOpen && (
-        <div className="sidebar-overlay" onClick={() => setIsMobileOpen(false)}></div>
+        <div className="sidebar-overlay" onClick={() => setIsMobileOpen(false)} />
       )}
 
+      {/* Desktop Sidebar & Mobile Slide-over Drawer */}
       <aside className={`sidebar ${isMobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
-          <div className="brand-content">
-            <div className="logo-badge">💎</div>
+          <div className="brand-content" onClick={() => handleNavigate(user.is_admin ? '/manager' : '/dashboard')}>
+            <div className="logo-badge">
+              <TrendingUp size={20} strokeWidth={2.4} />
+            </div>
             <div className="brand-text">
-              <h1 className="brand-name">Prospera</h1>
+              <div className="brand-title-row">
+                <h1 className="brand-name">Prospera</h1>
+                {(user.is_pro || user.is_admin) && (
+                  <span className="brand-pro-pill">{user.is_admin ? 'ADMIN' : 'PRO'}</span>
+                )}
+              </div>
               <span className="brand-tagline">Gestão Inteligente</span>
             </div>
           </div>
+          <button
+            type="button"
+            className="sidebar-mobile-close"
+            onClick={() => setIsMobileOpen(false)}
+            aria-label="Fechar Menu"
+          >
+            <X size={18} strokeWidth={2.2} />
+          </button>
         </div>
 
         <nav className="sidebar-nav">
-          <div className="nav-section">
-            {!user.is_admin && (
-              <>
+          {!user.is_admin && (
+            <div className="nav-group">
+              <span className="nav-group-label">Principal</span>
+              <div className="nav-section">
                 <button onClick={() => handleNavigate('/dashboard')} className={`nav-item ${isActive('/dashboard') ? 'active' : ''}`}>
-                  <span className="nav-icon">📊</span>
-                  <span>Home</span>
+                  <span className="nav-icon"><LayoutDashboard size={18} strokeWidth={1.9} /></span>
+                  <span>Início</span>
                 </button>
                 <button onClick={() => handleNavigate('/lancamentos')} className={`nav-item ${isActive('/lancamentos') ? 'active' : ''}`}>
-                  <span className="nav-icon">⇅</span>
+                  <span className="nav-icon"><ArrowLeftRight size={18} strokeWidth={1.9} /></span>
                   <span>Lançamentos</span>
                 </button>
                 <button onClick={() => handleNavigate('/contas')} className={`nav-item ${isActive('/contas') ? 'active' : ''}`}>
-                  <span className="nav-icon">🏦</span>
+                  <span className="nav-icon"><Wallet size={18} strokeWidth={1.9} /></span>
                   <span>Contas</span>
                 </button>
-                <button onClick={() => handleNavigate('/lembretes')} className={`nav-item ${isActive('/lembretes') ? 'active' : ''} ${user.is_pro ? 'nav-item-pro' : ''}`}>
-                  <span className="nav-icon">🔔</span>
+                <button onClick={() => handleNavigate('/lembretes')} className={`nav-item ${isActive('/lembretes') ? 'active' : ''}`}>
+                  <span className="nav-icon"><Bell size={18} strokeWidth={1.9} /></span>
                   <span>Lembretes</span>
                 </button>
-              </>
-            )}
+              </div>
+            </div>
+          )}
 
-            <button onClick={() => handleNavigate('/categorias')} className={`nav-item ${isActive('/categorias') ? 'active' : ''}`}>
-              <span className="nav-icon">📂</span>
-              <span>Categorias</span>
-            </button>
-
-            {!user.is_admin && (
-              <button onClick={() => handleNavigate('/assinatura')} className={`nav-item ${isActive('/assinatura') ? 'active' : ''} ${user.is_pro ? 'nav-item-pro' : ''}`}>
-                <span className="nav-icon">💎</span>
-                <span>Assinatura</span>
+          <div className="nav-group">
+            <span className="nav-group-label">{user.is_admin ? 'Administração' : 'Gestão'}</span>
+            <div className="nav-section">
+              <button onClick={() => handleNavigate('/categorias')} className={`nav-item ${isActive('/categorias') ? 'active' : ''}`}>
+                <span className="nav-icon"><FolderKanban size={18} strokeWidth={1.9} /></span>
+                <span>Categorias</span>
               </button>
-            )}
 
-            <button onClick={() => handleNavigate('/logs')} className={`nav-item ${isActive('/logs') ? 'active' : ''}`}>
-              <span className="nav-icon">📋</span>
-              <span>Logs</span>
-            </button>
+              {!user.is_admin && (
+                <button onClick={() => handleNavigate('/assinatura')} className={`nav-item ${isActive('/assinatura') ? 'active' : ''}`}>
+                  <span className="nav-icon"><Crown size={18} strokeWidth={1.9} /></span>
+                  <span>Assinatura</span>
+                </button>
+              )}
 
-            {user.is_admin && (
-              <button onClick={() => handleNavigate('/logs-envios')} className={`nav-item ${isActive('/logs-envios') ? 'active' : ''}`}>
-                <span className="nav-icon">📨</span>
-                <span>Logs de Envios</span>
+              <button onClick={() => handleNavigate('/logs')} className={`nav-item ${isActive('/logs') ? 'active' : ''}`}>
+                <span className="nav-icon"><History size={18} strokeWidth={1.9} /></span>
+                <span>Histórico</span>
               </button>
-            )}
 
-            {user.is_admin && (
-              <button onClick={() => handleNavigate('/manager')} className={`nav-item ${isActive('/manager') ? 'active' : ''}`}>
-                <span className="nav-icon">⚙️</span>
-                <span>Manager</span>
-              </button>
-            )}
+              {user.is_admin && (
+                <>
+                  <button onClick={() => handleNavigate('/logs-envios')} className={`nav-item ${isActive('/logs-envios') ? 'active' : ''}`}>
+                    <span className="nav-icon"><Mail size={18} strokeWidth={1.9} /></span>
+                    <span>Logs de Envios</span>
+                  </button>
+                  <button onClick={() => handleNavigate('/manager')} className={`nav-item ${isActive('/manager') ? 'active' : ''}`}>
+                    <span className="nav-icon"><Settings size={18} strokeWidth={1.9} /></span>
+                    <span>Manager</span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </nav>
 
@@ -131,26 +215,79 @@ function Sidebar() {
             <div className="profile-avatar">{getInitials(user.nome)}</div>
             <div className="profile-info">
               <span className="profile-name">{user.nome || 'Usuário'}</span>
-              <span className="profile-role">{user.is_pro ? 'Plano PRO' : 'Plano Básico'}</span>
+              <span className="profile-role">
+                {user.is_admin ? 'Administrador' : user.is_pro ? 'Plano PRO' : 'Plano Básico'}
+              </span>
             </div>
-            <span className={`profile-arrow ${profileOpen ? 'open' : ''}`}>▲</span>
+            <ChevronUp size={16} className={`profile-arrow ${profileOpen ? 'open' : ''}`} />
           </button>
-          
+
           {profileOpen && (
             <div className="profile-dropdown-up">
-              <button onClick={() => { setShowProfileModal(true); setProfileOpen(false); }} className="dropdown-item">
-                <span className="dropdown-icon">👤</span>
+              <button onClick={() => { setShowProfileModal(true); setProfileOpen(false); setIsMobileOpen(false); }} className="dropdown-item">
+                <User size={16} strokeWidth={2} />
                 <span>Meu Perfil</span>
               </button>
-              <div className="dropdown-divider"></div>
+              <div className="dropdown-divider" />
               <button onClick={handleLogout} className="dropdown-item logout">
-                <span className="dropdown-icon">🚪</span>
+                <LogOut size={16} strokeWidth={2} />
                 <span>Sair</span>
               </button>
             </div>
           )}
         </div>
       </aside>
+
+      {/* Mobile Native-Style Bottom Navigation Bar (<= 768px, usuários não-admin) */}
+      {!user.is_admin && (
+        <nav className="mobile-bottom-nav" aria-label="Navegação principal">
+          <button
+            type="button"
+            className={`bottom-nav-item ${isActive('/dashboard') ? 'active' : ''}`}
+            onClick={() => handleNavigate('/dashboard')}
+          >
+            <LayoutDashboard size={20} strokeWidth={isActive('/dashboard') ? 2.3 : 1.85} />
+            <span>Início</span>
+          </button>
+
+          <button
+            type="button"
+            className={`bottom-nav-item ${isActive('/lancamentos') ? 'active' : ''}`}
+            onClick={() => handleNavigate('/lancamentos')}
+          >
+            <ArrowLeftRight size={20} strokeWidth={isActive('/lancamentos') ? 2.3 : 1.85} />
+            <span>Extrato</span>
+          </button>
+
+          <button
+            type="button"
+            className="bottom-nav-fab"
+            onClick={handleQuickNewLancamento}
+            aria-label="Novo Lançamento"
+            title="Novo Lançamento"
+          >
+            <Plus size={24} strokeWidth={2.5} />
+          </button>
+
+          <button
+            type="button"
+            className={`bottom-nav-item ${isActive('/contas') ? 'active' : ''}`}
+            onClick={() => handleNavigate('/contas')}
+          >
+            <Wallet size={20} strokeWidth={isActive('/contas') ? 2.3 : 1.85} />
+            <span>Contas</span>
+          </button>
+
+          <button
+            type="button"
+            className="bottom-nav-item bottom-nav-ai"
+            onClick={handleQuickOpenIA}
+          >
+            <Sparkles size={20} strokeWidth={2} />
+            <span>IA</span>
+          </button>
+        </nav>
+      )}
 
       <ProfileModal isOpen={showProfileModal} onClose={() => setShowProfileModal(false)} />
     </>

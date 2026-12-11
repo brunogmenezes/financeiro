@@ -1,5 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  Sparkles,
+  RefreshCw,
+  Plus,
+  Crown,
+  SlidersHorizontal,
+  ArrowUp
+} from 'lucide-react';
 import { Bar, Pie, Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -143,6 +151,7 @@ function Dashboard() {
   const [quickAddType, setQuickAddType] = useState(null); // 'entrada' ou 'saida'
   const [selectedContas, setSelectedContas] = useState([]);
   const navigate = useNavigate();
+  const location = useLocation();
   const user = JSON.parse(localStorage.getItem('user') || '{}');
 
   useEffect(() => {
@@ -556,6 +565,59 @@ function Dashboard() {
       setTimeout(() => setHighlightHealthCard(false), 1500);
     }
   };
+
+  // Atalhos vindos da Barra Inferior Mobile (Bottom Nav) via CustomEvent ou query params
+  useEffect(() => {
+    const abrirNovoLancamento = () => {
+      setQuickAddType(null);
+      setEditingLancamento(null);
+      setFormData(prev => ({
+        ...prev,
+        descricao: '',
+        valor: '',
+        tipo: 'saida',
+        data: new Date().toLocaleDateString('en-CA'),
+        conta_destino_id: '',
+        categoria_id: '',
+        subcategoria_id: '',
+        pago: false,
+        parcelado: false,
+        recorrente: false,
+        num_parcelas: 1
+      }));
+      setSubcategorias([]);
+      setShowModal(true);
+    };
+
+    const abrirConsultorIA = () => {
+      const userLocal = JSON.parse(localStorage.getItem('user') || '{}');
+      if (userLocal.is_pro || userLocal.is_admin) {
+        setShowIaChatModal(true);
+      } else {
+        handleScrollToHealthAI();
+      }
+    };
+
+    window.addEventListener('prospera:novo-lancamento', abrirNovoLancamento);
+    window.addEventListener('prospera:abrir-ia', abrirConsultorIA);
+    return () => {
+      window.removeEventListener('prospera:novo-lancamento', abrirNovoLancamento);
+      window.removeEventListener('prospera:abrir-ia', abrirConsultorIA);
+    };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('novo') === '1') {
+      window.dispatchEvent(new CustomEvent('prospera:novo-lancamento'));
+      navigate('/dashboard', { replace: true });
+    } else if (params.get('ia') === '1') {
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('prospera:abrir-ia'));
+      }, 150);
+      navigate('/dashboard', { replace: true });
+    }
+  }, [location.search, navigate]);
 
   const handleEdit = (lancamento) => {
     setEditingLancamento(lancamento);
@@ -3541,29 +3603,32 @@ function Dashboard() {
           title="Consultor Financeiro IA (Saúde Financeira)"
           aria-label="Ir para o Consultor Financeiro IA"
         >
-          🤖
+          <Sparkles size={20} strokeWidth={2.1} />
         </button>
         <button 
           className="fab-item fab-refresh" 
           onClick={handleRefreshData}
           title="Atualizar Dados"
+          aria-label="Atualizar Dados"
         >
-          🔄
+          <RefreshCw size={19} strokeWidth={2.1} />
         </button>
         <button 
           className="fab-item fab-add" 
-          onClick={() => { setQuickAddType(null); setFormData({...formData, tipo: 'saida', categoria_id: '', subcategoria_id: '', conta_destino_id: ''}); setShowModal(true); }}
+          onClick={() => { setQuickAddType(null); setEditingLancamento(null); setFormData({...formData, tipo: 'saida', categoria_id: '', subcategoria_id: '', conta_destino_id: ''}); setShowModal(true); }}
           title="Novo Lançamento"
+          aria-label="Novo Lançamento"
         >
-          ➕
+          <Plus size={22} strokeWidth={2.4} />
         </button>
         {(!user.is_pro && !user.is_admin) && (
           <button 
             className="fab-item fab-pro-badge" 
             onClick={() => handleUpgradeClick()}
             title="Seja PRO"
+            aria-label="Assinar PRO"
           >
-            💎
+            <Crown size={19} strokeWidth={2.1} />
           </button>
         )}
         
@@ -3571,8 +3636,9 @@ function Dashboard() {
           className={`fab-item fab-filter ${showFilters ? 'active' : ''}`} 
           onClick={toggleFilters}
           title="Filtros"
+          aria-label="Alternar Filtros"
         >
-          🔍
+          <SlidersHorizontal size={19} strokeWidth={2.1} />
         </button>
         
         {showScrollTop && (
@@ -3580,8 +3646,9 @@ function Dashboard() {
             className="fab-item fab-scroll-top" 
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             title="Voltar ao topo"
+            aria-label="Voltar ao topo"
           >
-            ↑
+            <ArrowUp size={19} strokeWidth={2.2} />
           </button>
         )}
       </div>
