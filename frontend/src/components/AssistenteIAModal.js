@@ -4,7 +4,8 @@ import {
   clearHistoricoChatIA,
   createLancamento,
   togglePagoLancamento,
-  confirmInvestimentosImport
+  confirmInvestimentosImport,
+  getSubcategorias
 } from '../services/api';
 import './AssistenteIAModal.css';
 
@@ -114,6 +115,33 @@ function AssistenteIAModal({
   const [sending, setSending] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [executingKey, setExecutingKey] = useState(null);
+  const [subcategoriasPorCat, setSubcategoriasPorCat] = useState({});
+  const loadedCatsRef = useRef(new Set());
+
+  const ensureSubcategoriasLoaded = async (categoriaId) => {
+    const cid = Number(categoriaId);
+    if (!cid || loadedCatsRef.current.has(cid)) return;
+    loadedCatsRef.current.add(cid);
+    try {
+      const res = await getSubcategorias(cid);
+      setSubcategoriasPorCat(prev => ({ ...prev, [cid]: res.data || [] }));
+    } catch {
+      loadedCatsRef.current.delete(cid);
+    }
+  };
+
+  // Carrega automaticamente subcategorias de todas as categorias sugeridas nas ações
+  useEffect(() => {
+    if (!isOpen) return;
+    messages.forEach(msg => {
+      (msg.acoes || []).forEach(a => {
+        if (a?.acao === 'criar_lancamento' && a?.dados?.categoria_id) {
+          ensureSubcategoriasLoaded(a.dados.categoria_id);
+        }
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, messages]);
 
   // Reconhecimento de voz (Web Speech API - pt-BR)
   const [isListening, setIsListening] = useState(false);
@@ -548,20 +576,42 @@ function AssistenteIAModal({
                                           </select>
                                         </label>
                                       ) : (
-                                        <label className="ia-action-field">
-                                          <span>Categoria</span>
-                                          <select
-                                            value={d.categoria_id || ''}
-                                            onChange={e => updateActionField(msgIdx, acaoIdx, 'categoria_id', e.target.value)}
-                                          >
-                                            <option value="">Sem categoria</option>
-                                            {categorias
-                                              .filter(cat => !d.tipo || d.tipo === 'estorno' || d.tipo === 'neutro' || cat.tipo === d.tipo)
-                                              .map(cat => (
-                                                <option key={cat.id} value={cat.id}>{cat.nome}</option>
-                                              ))}
-                                          </select>
-                                        </label>
+                                        <>
+                                          <label className="ia-action-field">
+                                            <span>Categoria</span>
+                                            <select
+                                              value={d.categoria_id || ''}
+                                              onChange={e => {
+                                                const novaCat = e.target.value;
+                                                updateActionField(msgIdx, acaoIdx, 'categoria_id', novaCat);
+                                                updateActionField(msgIdx, acaoIdx, 'subcategoria_id', '');
+                                                if (novaCat) ensureSubcategoriasLoaded(novaCat);
+                                              }}
+                                            >
+                                              <option value="">Sem categoria</option>
+                                              {categorias
+                                                .filter(cat => !d.tipo || d.tipo === 'estorno' || d.tipo === 'neutro' || cat.tipo === d.tipo)
+                                                .map(cat => (
+                                                  <option key={cat.id} value={cat.id}>{cat.nome}</option>
+                                                ))}
+                                            </select>
+                                          </label>
+
+                                          {d.categoria_id && (subcategoriasPorCat[Number(d.categoria_id)] || []).length > 0 && (
+                                            <label className="ia-action-field">
+                                              <span>Subcategoria</span>
+                                              <select
+                                                value={d.subcategoria_id || ''}
+                                                onChange={e => updateActionField(msgIdx, acaoIdx, 'subcategoria_id', e.target.value)}
+                                              >
+                                                <option value="">Sem subcategoria</option>
+                                                {(subcategoriasPorCat[Number(d.categoria_id)] || []).map(sub => (
+                                                  <option key={sub.id} value={sub.id}>{sub.nome}</option>
+                                                ))}
+                                              </select>
+                                            </label>
+                                          )}
+                                        </>
                                       )}
 
                                       {d.tipo !== 'transferencia' && d.tipo !== 'pagamento_fatura' && (

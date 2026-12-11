@@ -378,6 +378,7 @@ Tipos de ação permitidos dentro do array JSON:
 }
 Regras para criar_lancamento:
 - Use os IDs reais de contas, categorias e subcategorias listados em "CADASTROS DISPONÍVEIS" nos dados abaixo.
+- SEMPRE preencha tanto "categoria_id" quanto "subcategoria_id" quando houver uma subcategoria compatível listada dentro daquela categoria (ex: mercado -> Supermercado, uber -> Transporte/Uber, etc.).
 - Se o usuário não mencionar data, use a DATA DE HOJE informada nos dados.
 - Se o usuário não informar se está pago: para Cartão de Crédito use "pago": false; para pagamento_fatura ou transferência use "pago": true; para gastos já feitos ("gastei", "paguei", "comprei") use "pago": true; para futuros ("vou pagar", "a pagar", "vence dia...") use "pago": false.
 - Em "pagamento_fatura", "conta_id" é a conta bancária de onde sai o dinheiro e "conta_destino_id" é o Cartão de Crédito; categoria_id e subcategoria_id devem ser null.
