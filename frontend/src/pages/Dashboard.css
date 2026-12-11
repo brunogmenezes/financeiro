@@ -3008,8 +3008,91 @@
   .chart-controls { width: 100% !important; flex-direction: column !important; gap: 10px !important; }
   .btn-saldo-anterior { width: 100% !important; justify-content: center !important; }
 
+  .dashboard-container .lancamentos-list-header {
+    display: none !important;
+  }
+
+  .dashboard-container,
+  .dashboard-content,
+  .dashboard-main-grid,
+  .dashboard-left-column,
+  .dashboard-right-sidebar,
+  .contas-section,
+  .lancamentos-section,
+  .category-bars-section,
+  .charts-container,
+  .chart-container,
+  .chart-pie-section,
+  .chart-pie-section .right-section,
+  .totals-cards,
+  .total-card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .chart-pie-section {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  .totals-cards {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .contas-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .category-bars-container {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  .filters-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .custom-chart-legend {
+    padding: 0 !important;
+    gap: 8px !important;
+  }
+
+  .legend-item {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .legend-label {
+    min-width: 0 !important;
+    font-size: 0.8rem !important;
+  }
+
+  .legend-value {
+    gap: 6px !important;
+  }
+
+  .val-moeda {
+    font-size: 0.78rem !important;
+  }
+
+  .val-percent {
+    min-width: 38px !important;
+    padding: 2px 6px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .total-card {
+    padding: 18px 16px !important;
+  }
+
   .dashboard-container .lancamento-item {
-    grid-template-columns: 1fr 1fr !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     gap: 12px !important;
     padding: 15px !important;
     height: auto !important;
@@ -3031,9 +3114,10 @@
 /* Dashboard Main Grid & Sidebar Layout */
 .dashboard-main-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   width: 100%;
+  max-width: 100%;
 }
 
 .dashboard-left-column {
@@ -3041,17 +3125,20 @@
   flex-direction: column;
   gap: 24px;
   min-width: 0; /* Prevent flex overflow */
+  max-width: 100%;
 }
 
 .dashboard-right-sidebar {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (min-width: 1024px) {
   .dashboard-main-grid {
-    grid-template-columns: 2.3fr 1fr;
+    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
     align-items: start;
   }
   

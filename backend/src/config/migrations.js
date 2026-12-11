@@ -86,6 +86,19 @@ async function ensureOptionalColumns() {
     `);
     await pool.query('CREATE INDEX IF NOT EXISTS idx_investimentos_ativos_usuario_conta ON investimentos_ativos(usuario_id, conta_id)');
     console.log('✅ Migração da tabela investimentos_ativos aplicada com sucesso.');
+
+    // Garantir tabela de histórico do chat com Consultor Financeiro IA
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS ia_chat_mensagens (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant')),
+        content TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_ia_chat_mensagens_usuario ON ia_chat_mensagens(usuario_id, id DESC)');
+    console.log('✅ Migração da tabela ia_chat_mensagens aplicada com sucesso.');
   } catch (error) {
     console.error('Erro ao garantir colunas opcionais:', error.message);
   }

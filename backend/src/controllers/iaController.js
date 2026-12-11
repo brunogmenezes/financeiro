@@ -343,7 +343,45 @@ exports.getDicas = async (req, res) => {
   }
 };
 
-// POST /api/ia/chat — conversa interativa com o Consultor IA
+// GET /api/ia/historico — retorna últimas 40 mensagens salvas do usuário logado
+exports.getHistorico = async (req, res) => {
+  try {
+    if (!garantirAcessoPro(req, res)) return;
+
+    const result = await pool.query(
+      `SELECT id, role, content, created_at
+       FROM (
+         SELECT id, role, content, created_at
+         FROM ia_chat_mensagens
+         WHERE usuario_id = $1
+         ORDER BY id DESC
+         LIMIT 40
+       ) sub
+       ORDER BY id ASC`,
+      [req.userId]
+    );
+
+    res.json({ mensagens: result.rows || [] });
+  } catch (error) {
+    console.error('Erro ao buscar histórico do Consultor IA:', error);
+    res.status(500).json({ error: 'Erro ao carregar histórico de conversas com a IA.' });
+  }
+};
+
+// DELETE /api/ia/historico — apaga todo o histórico de chat do usuário logado
+exports.clearHistorico = async (req, res) => {
+  try {
+    if (!garantirAcessoPro(req, res)) return;
+
+    await pool.query('DELETE FROM ia_chat_mensagens WHERE usuario_id = $1', [req.userId]);
+    res.json({ message: 'Histórico de conversa com a IA limpo com sucesso.' });
+  } catch (error) {
+    console.error('Erro ao limpar histórico do Consultor IA:', error);
+    res.status(500).json({ error: 'Erro ao limpar histórico de conversas.' });
+  }
+};
+
+// POST /api/ia/chat — conversa interativa com o Consultor IA (com persistência no banco)
 exports.chat = async (req, res) => {
   try {
     if (!garantirAcessoPro(req, res)) return;
@@ -365,8 +403,52 @@ exports.chat = async (req, res) => {
       });
     }
 
+    // Buscar histórico recente direto do banco (garante continuidade entre celular/PC e recarregamentos)
+    let historicoRecente = Array.isArray(historico) ? historico : [];
+    try {
+      const histRes = await pool.query(
+        `SELECT role, content
+         FROM (
+           SELECT id, role, content
+           FROM ia_chat_mensagens
+           WHERE usuario_id = $1
+           ORDER BY id DESC
+           LIMIT 10
+         ) sub
+         ORDER BY id ASC`,
+        [req.userId]
+      );
+      if (histRes.rows.length > 0) {
+        historicoRecente = histRes.rows;
+      }
+    } catch (histErr) {
+      console.warn('Aviso ao ler histórico do chat IA:', histErr.message);
+    }
+
     const { contextoTexto, mesReferencia, mesLabel } = await montarContextoFinanceiro(req.userId, mes);
-    const resposta = await geminiService.chatFinancialAssistant(contextoTexto, msgLimpa, historico);
+    const resposta = await geminiService.chatFinancialAssistant(contextoTexto, msgLimpa, historicoRecente);
+
+    // Salvar pergunta do usuário e resposta da IA no PostgreSQL e manter no máximo 60 mensagens recentes por usuário
+    try {
+      await pool.query(
+        `INSERT INTO ia_chat_mensagens (usuario_id, role, content)
+         VALUES ($1, 'user', $2), ($1, 'assistant', $3)`,
+        [req.userId, msgLimpa, resposta]
+      );
+      await pool.query(
+        `DELETE FROM ia_chat_mensagens
+         WHERE usuario_id = $1
+           AND id NOT IN (
+             SELECT id FROM ia_chat_mensagens
+             WHERE usuario_id = $1
+             ORDER BY id DESC
+             LIMIT 60
+           )`,
+        [req.userId]
+      );
+    } catch (saveErr) {
+      console.warn('Aviso ao persistir mensagens do chat IA:', saveErr.message);
+    }
 
     res.json({
       resposta,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { sendChatIA } from '../services/api';
+import { sendChatIA, clearHistoricoChatIA } from '../services/api';
 import './AssistenteIAModal.css';
 
 const SUGESTOES_PADRAO = [
@@ -91,8 +91,23 @@ function AssistenteIAModal({
 }) {
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  const handleLimparConversa = async () => {
+    if (clearing || sending) return;
+    try {
+      setClearing(true);
+      await clearHistoricoChatIA();
+      setMessages([]);
+      onToast('Histórico da conversa limpo.', 'success');
+    } catch (error) {
+      onToast(error.response?.data?.error || 'Erro ao limpar histórico.', 'error');
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const listaSugestoes = sugestoes && sugestoes.length > 0 ? sugestoes : SUGESTOES_PADRAO;
 
@@ -196,10 +211,11 @@ function AssistenteIAModal({
               <button
                 type="button"
                 className="ia-chat-clear-btn"
-                onClick={() => setMessages([])}
+                onClick={handleLimparConversa}
+                disabled={clearing || sending}
                 title="Limpar conversa"
               >
-                🗑️ Limpar
+                {clearing ? '...' : '🗑️ Limpar'}
               </button>
             )}
             <button type="button" className="ia-chat-close-btn" onClick={onClose} title="Fechar">✕</button>

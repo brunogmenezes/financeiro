@@ -34,6 +34,7 @@ import {
   getContas, 
   getInvestimentos,
   getDicasIA,
+  getHistoricoChatIA,
   togglePagoLancamento,
   getCategorias,
   getSubcategorias,
@@ -212,6 +213,7 @@ function Dashboard() {
     loadLancamentos();
     loadContas();
     loadInvestimentos();
+    loadHistoricoChatIA();
     loadCategorias();
     loadEntradasProjetivas();
     loadSubPrice();
@@ -480,12 +482,56 @@ function Dashboard() {
     }
   };
 
+  const loadHistoricoChatIA = async () => {
+    const userLocal = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!userLocal.is_pro && !userLocal.is_admin) return;
+    try {
+      const res = await getHistoricoChatIA();
+      const rows = res.data?.mensagens || [];
+      setIaChatMessages(
+        rows.map(m => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          time: m.created_at
+            ? new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            : ''
+        }))
+      );
+    } catch (error) {
+      console.error('Erro ao carregar histórico do Consultor IA:', error);
+    }
+  };
+
+  // Restaura as últimas dicas da IA salvas localmente para o mês filtrado (evita sumir ao recarregar no celular)
+  useEffect(() => {
+    try {
+      const userLocal = JSON.parse(localStorage.getItem('user') || '{}');
+      const cacheKey = `ia_insights_${userLocal.id || 'u'}_${filterMes}`;
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        setIaInsights(JSON.parse(cached));
+      } else {
+        setIaInsights(null);
+      }
+    } catch {
+      setIaInsights(null);
+    }
+  }, [filterMes]);
+
   const handleAnalisarSaudeComIA = async () => {
     if (loadingIaInsights) return;
     try {
       setLoadingIaInsights(true);
       const res = await getDicasIA({ mes: filterMes });
       setIaInsights(res.data);
+      try {
+        const userLocal = JSON.parse(localStorage.getItem('user') || '{}');
+        const cacheKey = `ia_insights_${userLocal.id || 'u'}_${filterMes}`;
+        localStorage.setItem(cacheKey, JSON.stringify(res.data));
+      } catch {
+        // Ignora erro de quota do localStorage
+      }
     } catch (error) {
       const msg = error.response?.data?.error || 'Não foi possível gerar a análise com IA agora.';
       triggerToast(msg, 'error');
