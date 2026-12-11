@@ -15,6 +15,7 @@ const subscriptionRoutes = require('./routes/subscription');
 const emailRoutes = require('./routes/email');
 const lembretesRoutes = require('./routes/lembretes');
 const investimentosRoutes = require('./routes/investimentos');
+const iaRoutes = require('./routes/ia');
 const { ensureOptionalColumns } = require('./config/migrations');
 const { createEmailTemplates } = require('./config/createEmailTemplates');
 const { startReminderScheduler } = require('./services/reminderScheduler');
@@ -38,6 +39,7 @@ app.use('/api/subscription', subscriptionRoutes);
 app.use('/api/email', emailRoutes);
 app.use('/api/lembretes', lembretesRoutes);
 app.use('/api/investimentos', investimentosRoutes);
+app.use('/api/ia', iaRoutes);
 
 // Rota de teste
 app.get('/', (req, res) => {

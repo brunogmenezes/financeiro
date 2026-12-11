@@ -18,6 +18,7 @@ import WelcomeWizard from '../components/WelcomeWizard';
 import InvoiceImportModal from '../components/InvoiceImportModal';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
 import InvestimentosModal from '../components/InvestimentosModal';
+import AssistenteIAModal from '../components/AssistenteIAModal';
 import {
   saldosContasMarkdown,
   saldosContasCsv,
@@ -32,6 +33,7 @@ import {
   createLancamento, 
   getContas, 
   getInvestimentos,
+  getDicasIA,
   togglePagoLancamento,
   getCategorias,
   getSubcategorias,
@@ -78,6 +80,14 @@ function Dashboard() {
   const [showWizard, setShowWizard] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+
+  // Consultor Financeiro IA (Card Saúde Financeira + Modal de Chat)
+  const [iaInsights, setIaInsights] = useState(null);
+  const [loadingIaInsights, setLoadingIaInsights] = useState(false);
+  const [iaQuickInput, setIaQuickInput] = useState('');
+  const [showIaChatModal, setShowIaChatModal] = useState(false);
+  const [iaChatMessages, setIaChatMessages] = useState([]);
+  const [iaPendingPrompt, setIaPendingPrompt] = useState('');
   
   // Checkout PRO
   const [pixData, setPixData] = useState(null);
@@ -466,6 +476,29 @@ function Dashboard() {
     } catch (error) {
       console.error('Erro ao carregar investimentos:', error);
     }
+  };
+
+  const handleAnalisarSaudeComIA = async () => {
+    if (loadingIaInsights) return;
+    try {
+      setLoadingIaInsights(true);
+      const res = await getDicasIA({ mes: filterMes });
+      setIaInsights(res.data);
+    } catch (error) {
+      const msg = error.response?.data?.error || 'Não foi possível gerar a análise com IA agora.';
+      triggerToast(msg, 'error');
+    } finally {
+      setLoadingIaInsights(false);
+    }
+  };
+
+  const handleAbrirChatIAComPergunta = (perguntaTexto = '') => {
+    const texto = String(perguntaTexto || '').trim();
+    if (texto) {
+      setIaPendingPrompt(texto);
+      setIaQuickInput('');
+    }
+    setShowIaChatModal(true);
   };
 
   const handleEdit = (lancamento) => {
@@ -2872,8 +2905,91 @@ function Dashboard() {
                     </div>
                     
                     <p className="health-recommendation">
-                      {scoreData.recomendacao}
+                      {iaInsights?.resumo || scoreData.recomendacao}
                     </p>
+
+                    {/* Integração rápida com Consultor Financeiro IA */}
+                    <div className="health-ai-section">
+                      <div className="health-ai-actions-row">
+                        <button
+                          type="button"
+                          className="btn-health-ai-analyze"
+                          onClick={handleAnalisarSaudeComIA}
+                          disabled={loadingIaInsights}
+                        >
+                          <span>{loadingIaInsights ? '⏳' : iaInsights ? '🔄' : '✨'}</span>
+                          {loadingIaInsights
+                            ? 'Analisando...'
+                            : iaInsights
+                            ? 'Atualizar dicas IA'
+                            : 'Analisar com IA'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-health-ai-chat"
+                          onClick={() => handleAbrirChatIAComPergunta()}
+                          title="Abrir chat completo com o Consultor Financeiro IA"
+                        >
+                          <span>💬</span>
+                          {iaChatMessages.length > 0 ? `Chat (${iaChatMessages.length})` : 'Chat IA'}
+                        </button>
+                      </div>
+
+                      {iaInsights?.dicas && iaInsights.dicas.length > 0 && (
+                        <div className="health-ai-tips-list">
+                          {iaInsights.dicas.map((dica, idx) => (
+                            <div key={idx} className={`health-ai-tip-item tipo-${dica.tipo || 'oportunidade'}`}>
+                              <div className="health-ai-tip-title">
+                                {dica.tipo === 'alerta' ? '⚠️' : dica.tipo === 'positivo' ? '✅' : '💡'} {dica.titulo}
+                              </div>
+                              <p className="health-ai-tip-text">{dica.texto}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <form
+                        className="health-ai-quick-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (iaQuickInput.trim()) {
+                            handleAbrirChatIAComPergunta(iaQuickInput);
+                          }
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="health-ai-quick-input"
+                          value={iaQuickInput}
+                          onChange={(e) => setIaQuickInput(e.target.value)}
+                          placeholder="Pergunte à IA sobre suas finanças..."
+                        />
+                        <button
+                          type="submit"
+                          className="health-ai-quick-send"
+                          disabled={!iaQuickInput.trim()}
+                          title="Enviar pergunta para a IA"
+                        >
+                          ➤
+                        </button>
+                      </form>
+
+                      <div className="health-ai-chips">
+                        {(iaInsights?.perguntasSugeridas && iaInsights.perguntasSugeridas.length > 0
+                          ? iaInsights.perguntasSugeridas.slice(0, 2)
+                          : ['Consigo quitar minhas pendências?', 'Onde posso economizar?']
+                        ).map((sug, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="health-ai-chip"
+                            onClick={() => handleAbrirChatIAComPergunta(sug)}
+                          >
+                            {sug}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                   {!isProUser && (
@@ -3544,6 +3660,20 @@ function Dashboard() {
         onClose={() => setContaInvestimentoModal(null)}
         conta={contaInvestimentoModal}
         onUpdated={() => { loadContas(); loadInvestimentos(); }}
+        onToast={triggerToast}
+      />
+
+      {/* Modal de Chat com Consultor Financeiro IA */}
+      <AssistenteIAModal
+        isOpen={showIaChatModal}
+        onClose={() => setShowIaChatModal(false)}
+        mesAtual={filterMes}
+        mesLabel={getFilterMesLabel()}
+        messages={iaChatMessages}
+        setMessages={setIaChatMessages}
+        pendingPrompt={iaPendingPrompt}
+        onPendingPromptHandled={() => setIaPendingPrompt('')}
+        sugestoes={iaInsights?.perguntasSugeridas || []}
         onToast={triggerToast}
       />
     </div>

@@ -232,6 +232,133 @@ REGRAS IMPORTANTES:
 
     throw lastError || new Error("Nenhum modelo do Gemini disponível para processar a nota de corretagem.");
   }
+
+  /**
+   * Helper interno para executar prompts de texto com fallback automático entre modelos
+   */
+  async _generateTextWithFallback(parts) {
+    const modelsToTry = [
+      "gemini-2.5-flash",
+      "gemini-3.1-flash",
+      "gemini-2.5-pro"
+    ];
+    let lastError = null;
+
+    for (const modelName of modelsToTry) {
+      try {
+        const model = this.genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(parts);
+        const response = await result.response;
+        return response.text();
+      } catch (error) {
+        lastError = error;
+        console.warn(`Modelo ${modelName} falhou (Consultor IA):`, error.message);
+        const msg = String(error.message || '');
+        if (
+          msg.includes('404') ||
+          msg.includes('not found') ||
+          msg.includes('supported') ||
+          msg.includes('503') ||
+          msg.includes('429') ||
+          msg.includes('Service Unavailable') ||
+          msg.includes('high demand') ||
+          msg.includes('overloaded')
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw lastError || new Error("Nenhum modelo do Gemini disponível no momento. Tente novamente em instantes.");
+  }
+
+  /**
+   * Gera diagnóstico rápido + 3 dicas personalizadas + sugestões de perguntas
+   * com base no contexto financeiro real do usuário logado.
+   */
+  async generateFinancialInsights(contextoTexto, mesLabel) {
+    const prompt = `Você é o Consultor Financeiro IA integrado a um aplicativo brasileiro de finanças pessoais.
+Analise os dados financeiros REAIS do usuário abaixo (referência: ${mesLabel}) e gere um diagnóstico conciso e acionável.
+
+REGRAS OBRIGATÓRIAS:
+1. Use EXCLUSIVAMENTE os números, contas, categorias, faturas e ativos presentes nos dados abaixo. Nunca invente valores.
+2. Considere os lançamentos do tipo "Pagamento Fatura" como pagamentos JÁ realizados para abater faturas de cartão de crédito (não conte em duplicidade com compras no cartão).
+3. Seja direto, prático e escreva em português do Brasil.
+4. Retorne APENAS um objeto JSON válido (sem blocos markdown extras) neste formato exato:
+{
+  "resumo": "1 frase curta e objetiva resumindo a situação do mês com números reais.",
+  "dicas": [
+    { "tipo": "alerta" | "oportunidade" | "positivo", "titulo": "Título curto (até 5 palavras)", "texto": "Orientação prática em 1-2 frases citando valores/contas/categorias reais." }
+  ],
+  "perguntasSugeridas": [
+    "Pergunta curta e específica 1",
+    "Pergunta curta e específica 2",
+    "Pergunta curta e específica 3"
+  ]
+}
+Gere exatamente 3 dicas (misturando alerta, oportunidade e positivo conforme a realidade dos dados) e 3 perguntas sugeridas úteis.
+
+DADOS FINANCEIROS DO USUÁRIO:
+${contextoTexto}`;
+
+    const text = await this._generateTextWithFallback([prompt]);
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error('Não foi possível interpretar a análise retornada pela IA.');
+    }
+
+    const parsed = JSON.parse(jsonMatch[0]);
+    const dicasValidas = Array.isArray(parsed.dicas)
+      ? parsed.dicas.slice(0, 4).map(d => ({
+          tipo: ['alerta', 'oportunidade', 'positivo'].includes(d.tipo) ? d.tipo : 'oportunidade',
+          titulo: String(d.titulo || 'Dica').trim(),
+          texto: String(d.texto || '').trim()
+        })).filter(d => d.texto)
+      : [];
+
+    const perguntas = Array.isArray(parsed.perguntasSugeridas)
+      ? parsed.perguntasSugeridas.map(p => String(p).trim()).filter(Boolean).slice(0, 4)
+      : [];
+
+    return {
+      resumo: String(parsed.resumo || '').trim(),
+      dicas: dicasValidas,
+      perguntasSugeridas: perguntas
+    };
+  }
+
+  /**
+   * Conversa interativa com o Consultor Financeiro IA usando os dados reais do usuário
+   */
+  async chatFinancialAssistant(contextoTexto, mensagem, historico = []) {
+    const historicoFormatado = (Array.isArray(historico) ? historico.slice(-10) : [])
+      .filter(m => m && (m.role === 'user' || m.role === 'assistant') && m.content)
+      .map(m => `${m.role === 'user' ? 'Usuário' : 'Consultor IA'}: ${String(m.content).slice(0, 1500)}`)
+      .join('\n\n');
+
+    const prompt = `Você é o Consultor Financeiro IA pessoal do usuário dentro do aplicativo financeiro dele.
+Responda em português do Brasil de forma clara, objetiva, empática e prática.
+
+REGRAS DE PRECISÃO E SEGURANÇA:
+1. Baseie TODAS as análises exclusivamente nos DADOS FINANCEIROS DO USUÁRIO abaixo. Nunca invente contas, lançamentos, saldos ou ativos que não estejam listados.
+2. Quando o usuário perguntar sobre faturas de cartão de crédito, considere os lançamentos de "Pagamento Fatura" como valores JÁ pagos para abater a fatura daquele cartão.
+3. O saldo atual das contas bancárias já desconta as saídas pagas; saídas pendentes ainda serão debitadas.
+4. Quando sugerir ações (ex: quitar pendências, cortar gastos, rebalancear investimentos), cite nomes reais das contas, categorias, valores em R$ e datas.
+5. Mantenha respostas bem estruturadas (parágrafos curtos e tópicos objetivos com **negrito** nos valores-chave), sem enrolação.
+6. Se a pergunta fugir totalmente de finanças ou pedir dados que não existem no recorte abaixo, avise com transparência.
+
+DADOS FINANCEIROS DO USUÁRIO:
+${contextoTexto}
+${historicoFormatado ? `\nHISTÓRICO RECENTE DA CONVERSA:\n${historicoFormatado}\n` : ''}
+PERGUNTA ATUAL DO USUÁRIO:
+${String(mensagem || '').trim()}
+
+RESPOSTA DO CONSULTOR IA:`;
+
+    const resposta = await this._generateTextWithFallback([prompt]);
+    return String(resposta || '').trim();
+  }
 }
 
 module.exports = new GeminiService();

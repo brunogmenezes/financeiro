@@ -119,4 +119,8 @@ export const analyzeBrokerageNote = (formData) => api.post('/investimentos/analy
 });
 export const confirmInvestimentosImport = (data) => api.post('/investimentos/confirm-import', data);
 
+// Consultor Financeiro IA
+export const getDicasIA = (data) => api.post('/ia/dicas', data);
+export const sendChatIA = (data) => api.post('/ia/chat', data);
+
 export default api;
