@@ -313,10 +313,18 @@
 @media (max-width: 768px) {
   .mobile-toggle-btn {
     display: flex;
+    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .mobile-toggle-btn.active {
+    left: min(226px, calc(85vw - 54px));
   }
 
   .sidebar {
     width: 280px;
+    max-width: 85vw;
+    height: 100vh;
+    height: 100dvh;
     transform: translateX(-100%);
     transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 10px 0 30px rgba(0, 0, 0, 0.1);

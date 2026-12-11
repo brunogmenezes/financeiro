@@ -226,3 +226,48 @@ tr:hover {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .categorias-layout {
+    gap: 16px;
+  }
+
+  .categorias-col,
+  .subcategorias-col {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .categorias-col .header,
+  .subcategorias-col .header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .categorias-col .header h2,
+  .subcategorias-col .header h2 {
+    font-size: 1.35rem;
+  }
+
+  .categorias-col .btn-new,
+  .subcategorias-col .btn-new {
+    width: 100%;
+    text-align: center;
+  }
+
+  .categorias-col .table-container,
+  .subcategorias-col .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .categorias-col th,
+  .categorias-col td,
+  .subcategorias-col th,
+  .subcategorias-col td {
+    padding: 11px 10px;
+    font-size: 0.85rem;
+  }
+}

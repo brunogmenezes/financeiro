@@ -19,7 +19,7 @@
 
 .lembretes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 20px;
   margin-top: 20px;
 }
@@ -424,5 +424,14 @@
   
   .benefits-grid {
     grid-template-columns: 1fr;
+  }
+
+  .lembretes-grid {
+    gap: 14px;
+  }
+
+  .btn-create-lembrete {
+    width: 100%;
+    text-align: center;
   }
 }

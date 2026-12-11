@@ -97,6 +97,8 @@ function Dashboard() {
   const pollingRef = useRef(null);
   
   const filterRef = useRef(null);
+  const healthCardRef = useRef(null);
+  const [highlightHealthCard, setHighlightHealthCard] = useState(false);
   const [entradasProjetivas, setEntradasProjetivas] = useState([]);
   const [showModalProjetivas, setShowModalProjetivas] = useState(false);
   const [modoGraficoProjetivo, setModoGraficoProjetivo] = useState(false);
@@ -499,6 +501,14 @@ function Dashboard() {
       setIaQuickInput('');
     }
     setShowIaChatModal(true);
+  };
+
+  const handleScrollToHealthAI = () => {
+    if (healthCardRef.current) {
+      healthCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightHealthCard(true);
+      setTimeout(() => setHighlightHealthCard(false), 1500);
+    }
   };
 
   const handleEdit = (lancamento) => {
@@ -2872,7 +2882,7 @@ function Dashboard() {
               const isProUser = user.is_pro || user.is_admin;
 
               return (
-                <div className="health-score-card">
+                <div ref={healthCardRef} className={`health-score-card ${highlightHealthCard ? 'health-card-highlight' : ''}`}>
                   <div className="health-score-header">
                     <h4>Saúde Financeira</h4>
                     {!isProUser ? (
@@ -3479,6 +3489,14 @@ function Dashboard() {
 
       {/* Botões Flutuantes */}
       <div className="fab-container">
+        <button
+          className="fab-item fab-ai"
+          onClick={handleScrollToHealthAI}
+          title="Consultor Financeiro IA (Saúde Financeira)"
+          aria-label="Ir para o Consultor Financeiro IA"
+        >
+          🤖
+        </button>
         <button 
           className="fab-item fab-refresh" 
           onClick={handleRefreshData}

@@ -174,7 +174,7 @@ function Contas() {
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container contas-page">
 
       <div className="content">
         <div className="header">

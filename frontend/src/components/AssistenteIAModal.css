@@ -405,7 +405,8 @@
   }
   .ia-chat-modal-container {
     height: 94vh;
-    max-height: none;
+    height: 94dvh;
+    max-height: 94dvh;
     border-radius: 16px;
   }
   .ia-chat-header,
@@ -414,7 +415,19 @@
     padding-left: 14px;
     padding-right: 14px;
   }
+  .ia-chat-header {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  .ia-chat-avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 1.15rem;
+  }
   .ia-chat-bubble {
     max-width: 90%;
+  }
+  .ia-chat-send-btn {
+    padding: 11px 14px;
   }
 }

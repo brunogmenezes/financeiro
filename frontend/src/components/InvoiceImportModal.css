@@ -370,11 +370,37 @@ tr.is-duplicate {
 }
 
 /* Mobile Adjustments */
+@media (max-width: 768px) {
+  .invoice-modal-content {
+    width: 96%;
+    padding: 20px 14px;
+    max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 18px;
+  }
+
+  .review-summary {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .transactions-review-list {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .review-footer {
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 480px) {
   .invoice-modal-content {
-    padding: 20px;
+    width: 100%;
+    padding: 18px 14px;
     height: 100vh;
-    max-height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     border-radius: 0;
   }
 }

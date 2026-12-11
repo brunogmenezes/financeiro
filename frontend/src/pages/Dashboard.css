@@ -2975,7 +2975,7 @@
    ========================================================================== */
 
 @media (max-width: 768px) {
-  .dashboard-content { padding: 16px !important; gap: 16px !important; }
+  .dashboard-content { padding: 8px 0 92px 0 !important; gap: 16px !important; }
   .dashboard-welcome { flex-direction: column !important; align-items: center !important; text-align: center !important; gap: 20px !important; padding: 0 !important; }
   .quick-actions-btns { width: 100% !important; flex-direction: column !important; gap: 10px !important; }
   .btn-quick { width: 100% !important; justify-content: center !important; padding: 14px !important; }
@@ -3508,6 +3508,7 @@
   box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -5px rgba(0, 0, 0, 0.03);
   padding: 16px;
   width: 280px;
+  max-width: calc(100vw - 40px);
   box-sizing: border-box;
   animation: slideDownFade 0.2s ease-out;
 }
@@ -3928,6 +3929,7 @@
 .health-ai-actions-row {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .btn-health-ai-analyze {
@@ -4096,4 +4098,24 @@
   background: #eef2ff;
   border-color: #a5b4fc;
   color: #4338ca;
+}
+
+/* Botão flutuante (FAB) do Consultor IA */
+.fab-ai {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 60%, #a855f7 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.5);
+}
+
+.fab-ai:hover {
+  transform: scale(1.12);
+  box-shadow: 0 14px 28px -5px rgba(99, 102, 241, 0.65);
+  filter: brightness(1.08);
+}
+
+/* Destaque suave ao rolar até o card Saúde Financeira / IA */
+.health-score-card.health-card-highlight {
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.35), 0 16px 32px -8px rgba(99, 102, 241, 0.25);
+  transition: box-shadow 0.3s ease;
 }

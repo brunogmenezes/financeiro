@@ -327,26 +327,26 @@ th:last-child, td:last-child {
   font-weight: 500;
 }
 
-/* Media Queries para Mobile */
+/* Media Queries para Mobile (escopadas em .contas-page para não afetar tabelas de outras telas/modais) */
 @media (max-width: 768px) {
-  .content {
-    padding: 16px 12px;
-    margin: 10px auto;
+  .contas-page .content {
+    padding: 8px 0;
+    margin: 0 auto;
   }
 
-  .header {
+  .contas-page .header {
     flex-direction: column;
     gap: 12px;
     align-items: stretch;
     margin-bottom: 20px;
   }
 
-  .header h2 {
+  .contas-page .header h2 {
     font-size: 1.5rem;
     text-align: left;
   }
 
-  .btn-new {
+  .contas-page .btn-new {
     width: 100%;
     padding: 14px;
     border-radius: 12px;
@@ -354,116 +354,131 @@ th:last-child, td:last-child {
     order: 2;
   }
 
-  /* Transformar Tabela em Cards */
-  .table-container {
+  /* Transformar Tabela de Contas em Cards */
+  .contas-page .table-container {
     background: transparent;
     box-shadow: none;
     overflow: visible;
+    border: none;
   }
 
-  table, thead, tbody, th, td, tr {
+  .contas-page table,
+  .contas-page thead,
+  .contas-page tbody,
+  .contas-page th,
+  .contas-page td,
+  .contas-page tr {
     display: block;
     width: 100%;
   }
 
-  thead {
-    display: none; /* Esconde o cabeçalho no mobile */
+  .contas-page thead {
+    display: none;
   }
 
-  tr {
+  .contas-page tr {
     background: white;
     margin-bottom: 16px;
-    padding: 20px;
+    padding: 18px;
     border-radius: 20px;
     box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
     border: 1px solid rgba(0,0,0,0.05);
     position: relative;
   }
 
-  td {
+  .contas-page td {
     padding: 8px 0;
     border: none;
     text-align: left;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     font-size: 0.95rem;
   }
 
-  /* Primeiro TD (Nome) ganha destaque */
-  td:first-child {
-    font-size: 1.2rem;
+  .contas-page td:first-child {
+    font-size: 1.15rem;
     font-weight: 800;
     color: var(--text-main);
-    margin-bottom: 12px;
-    padding-bottom: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
     border-bottom: 1px solid #f1f5f9;
-    display: block; /* Nome em cima sozinho */
+    display: block;
   }
 
-  /* Estilização dos labels via CSS (opcional se quiser nomes antes dos valores) */
-  td:nth-child(2)::before { content: "Tipo"; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
-  td:nth-child(3)::before { content: "Descrição"; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
-  td:nth-child(4)::before { content: "Saldo Atual"; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
+  .contas-page td:nth-child(2)::before { content: "Tipo"; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
+  .contas-page td:nth-child(3)::before { content: "Descrição"; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
+  .contas-page td:nth-child(4)::before { content: "Saldo Atual"; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
 
-  td:last-child {
-    margin-top: 15px;
-    padding-top: 15px;
+  .contas-page td:last-child {
+    margin-top: 12px;
+    padding-top: 12px;
     border-top: 1px dashed #e2e8f0;
     display: block;
     width: 100%;
   }
 
-  .actions-cell {
+  .contas-page .actions-cell {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     justify-content: stretch;
     width: 100%;
   }
 
-  .btn-edit {
+  .contas-page .btn-investimentos {
+    flex: 1 1 100%;
+    justify-content: center;
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    border-radius: 12px;
+  }
+
+  .contas-page .btn-edit {
     background: rgba(99, 102, 241, 0.1) !important;
     color: #4f46e5 !important;
     border: 1px solid rgba(99, 102, 241, 0.2) !important;
   }
 
-  .btn-delete {
+  .contas-page .btn-delete {
     background: rgba(239, 68, 68, 0.1) !important;
     color: #dc2626 !important;
     border: 1px solid rgba(239, 68, 68, 0.2) !important;
   }
 
-  .btn-edit, .btn-delete {
+  .contas-page .btn-edit,
+  .contas-page .btn-delete {
     flex: 1;
     padding: 12px;
-    height: 50px;
-    font-size: 1.2rem;
-    border-radius: 14px;
+    height: 46px;
+    font-size: 1.15rem;
+    border-radius: 12px;
     box-shadow: none;
     display: flex !important;
     align-items: center;
     justify-content: center;
   }
 
-  .badge-tipo {
+  .contas-page .badge-tipo {
     margin: 0;
   }
 
   /* Modal Mobile */
-  .modal-content {
+  .contas-page .modal-content {
     width: 95%;
-    padding: 24px;
-    max-height: 90vh;
+    padding: 20px;
+    max-height: 90dvh;
     overflow-y: auto;
-    border-radius: 24px;
+    border-radius: 22px;
   }
 
-  .modal-actions {
+  .contas-page .modal-actions {
     flex-direction: column;
     gap: 10px;
   }
 
-  .modal-actions button {
+  .contas-page .modal-actions button {
     width: 100%;
     padding: 14px;
     font-size: 1rem;

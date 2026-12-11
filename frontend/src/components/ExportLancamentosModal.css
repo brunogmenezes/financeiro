@@ -614,10 +614,12 @@
 /* Responsive */
 @media (max-width: 768px) {
   .export-ai-modal-overlay {
-    padding: 12px;
+    padding: 10px;
   }
   .export-ai-modal-container {
     max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 16px;
   }
   .export-ai-header {
     padding: 16px;
