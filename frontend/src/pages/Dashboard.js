@@ -3738,6 +3738,14 @@ function Dashboard() {
         pendingPrompt={iaPendingPrompt}
         onPendingPromptHandled={() => setIaPendingPrompt('')}
         sugestoes={iaInsights?.perguntasSugeridas || []}
+        contas={contas}
+        categorias={categorias}
+        onDataChanged={() => {
+          loadDashboard();
+          loadLancamentos();
+          loadContas();
+          loadInvestimentos();
+        }}
         onToast={triggerToast}
       />
     </div>

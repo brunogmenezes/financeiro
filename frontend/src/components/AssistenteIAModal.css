@@ -350,9 +350,199 @@
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: flex-end;
   flex-shrink: 0;
+}
+
+.ia-chat-mic-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 1.15rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.ia-chat-mic-btn:hover:not(:disabled) {
+  background: #eef2ff;
+  border-color: #818cf8;
+}
+
+.ia-chat-mic-btn.listening {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #ffffff;
+  animation: micPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes micPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+/* Cards de confirmação de ação (1 toque) */
+.ia-action-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ia-action-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ia-action-card.confirmed {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.ia-action-card.dismissed {
+  background: #f1f5f9;
+  border-style: dashed;
+  color: #64748b;
+  font-size: 0.78rem;
+  padding: 8px 12px;
+}
+
+.ia-action-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ia-action-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ia-action-badge.tipo-saida { background: #fee2e2; color: #b91c1c; }
+.ia-action-badge.tipo-entrada { background: #dcfce7; color: #15803d; }
+.ia-action-badge.tipo-pagamento_fatura,
+.ia-action-badge.tipo-pago { background: #d1fae5; color: #047857; }
+.ia-action-badge.tipo-transferencia { background: #e0e7ff; color: #4338ca; }
+.ia-action-badge.tipo-inv { background: #ede9fe; color: #6d28d9; }
+
+.ia-action-amount {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ia-action-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ia-action-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.ia-action-field.span-2,
+.ia-action-checkbox.span-2 {
+  grid-column: span 2;
+}
+
+.ia-action-field input,
+.ia-action-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.ia-action-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.ia-action-summary-lines {
+  font-size: 0.82rem;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ia-action-done-banner {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #047857;
+  padding: 6px 10px;
+  background: #d1fae5;
+  border-radius: 8px;
+}
+
+.ia-action-card-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.ia-action-btn-dismiss {
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ia-action-btn-confirm {
+  flex: 1;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+}
+
+.ia-action-btn-confirm:disabled,
+.ia-action-btn-dismiss:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .ia-chat-input {
@@ -429,5 +619,12 @@
   }
   .ia-chat-send-btn {
     padding: 11px 14px;
+  }
+  .ia-action-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .ia-action-field.span-2,
+  .ia-action-checkbox.span-2 {
+    grid-column: span 1;
   }
 }

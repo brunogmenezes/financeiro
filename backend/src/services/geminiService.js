@@ -329,7 +329,9 @@ ${contextoTexto}`;
   }
 
   /**
-   * Conversa interativa com o Consultor Financeiro IA usando os dados reais do usuário
+   * Conversa interativa com o Consultor Financeiro IA usando os dados reais do usuário.
+   * Também reconhece comandos de ação (criar lançamento, marcar como pago, cadastrar/atualizar ativo B3)
+   * e retorna propostas estruturadas para confirmação em 1 toque no chat.
    */
   async chatFinancialAssistant(contextoTexto, mensagem, historico = []) {
     const historicoFormatado = (Array.isArray(historico) ? historico.slice(-10) : [])
@@ -346,7 +348,69 @@ REGRAS DE PRECISÃO E SEGURANÇA:
 3. O saldo atual das contas bancárias já desconta as saídas pagas; saídas pendentes ainda serão debitadas.
 4. Quando sugerir ações (ex: quitar pendências, cortar gastos, rebalancear investimentos), cite nomes reais das contas, categorias, valores em R$ e datas.
 5. Mantenha respostas bem estruturadas (parágrafos curtos e tópicos objetivos com **negrito** nos valores-chave), sem enrolação.
-6. Se a pergunta fugir totalmente de finanças ou pedir dados que não existem no recorte abaixo, avise com transparência.
+
+AÇÕES EXECUTÁVEIS (CONFIRMAÇÃO EM 1 TOQUE):
+Se o usuário PEDIR para executar uma ação — como registrar/lançar um gasto, receita, transferência, pagamento de fatura, marcar uma conta pendente como paga, ou registrar compra/venda/posição de investimento (ação B3, FII, CDB, Tesouro) — escreva uma frase curta amigável avisando que preparou o card para confirmação E, ao final da sua resposta, inclua EXATAMENTE o bloco delimitado abaixo com um array JSON válido:
+
+<<<ACOES_IA>>>
+[ ... ]
+<<<FIM_ACOES_IA>>>
+
+NÃO inclua o bloco <<<ACOES_IA>>> em perguntas comuns de consulta/dicas (apenas quando o usuário pedir para lançar/registrar/marcar algo).
+Tipos de ação permitidos dentro do array JSON:
+
+1) Criar lançamento (pode incluir vários itens se o usuário citar vários gastos/receitas):
+{
+  "acao": "criar_lancamento",
+  "dados": {
+    "tipo": "saida" | "entrada" | "transferencia" | "pagamento_fatura" | "estorno",
+    "descricao": "Descrição clara",
+    "valor": 85.50,
+    "data": "YYYY-MM-DD",
+    "conta_id": 12,
+    "conta_destino_id": null,
+    "categoria_id": 3,
+    "subcategoria_id": null,
+    "pago": true,
+    "parcelado": false,
+    "num_parcelas": 1
+  }
+}
+Regras para criar_lancamento:
+- Use os IDs reais de contas, categorias e subcategorias listados em "CADASTROS DISPONÍVEIS" nos dados abaixo.
+- Se o usuário não mencionar data, use a DATA DE HOJE informada nos dados.
+- Se o usuário não informar se está pago: para Cartão de Crédito use "pago": false; para pagamento_fatura ou transferência use "pago": true; para gastos já feitos ("gastei", "paguei", "comprei") use "pago": true; para futuros ("vou pagar", "a pagar", "vence dia...") use "pago": false.
+- Em "pagamento_fatura", "conta_id" é a conta bancária de onde sai o dinheiro e "conta_destino_id" é o Cartão de Crédito; categoria_id e subcategoria_id devem ser null.
+- Em "parcelado": true, informe "num_parcelas" (ex: 6) e "valor" sendo o VALOR TOTAL da compra.
+- Se não tiver certeza da conta ou categoria, escolha a mais provável ou deixe null (o usuário poderá ajustar no card antes de confirmar).
+
+2) Marcar lançamento pendente como pago (use SOMENTE um ID real listado em "SAÍDAS PENDENTES / EM ATRASO"):
+{
+  "acao": "marcar_pago",
+  "dados": {
+    "lancamento_id": 123
+  }
+}
+
+3) Cadastrar ou atualizar investimento em uma Conta Investimento (use um conta_id cujo tipo seja "Conta Investimento"):
+{
+  "acao": "criar_investimento",
+  "dados": {
+    "conta_id": 15,
+    "operacao": "compra" | "venda" | "posicao",
+    "tipo_ativo": "acao" | "fii" | "etf" | "bdr" | "tesouro" | "renda_fixa" | "fundo" | "cripto" | "outro",
+    "ticker": "PETR4",
+    "nome": "Petrobras PN",
+    "quantidade": 10,
+    "preco_unitario": 41.50,
+    "data": "YYYY-MM-DD",
+    "taxa_rentabilidade": null,
+    "data_vencimento": null
+  }
+}
+Regras para criar_investimento:
+- Para CDB/Tesouro sem cotas, use quantidade = 1 e preco_unitario = valor aplicado.
+- Para ações/FIIs/ETFs/BDRs, informe o ticker em maiúsculas sem o "F" fracionário.
 
 DADOS FINANCEIROS DO USUÁRIO:
 ${contextoTexto}
@@ -356,8 +420,30 @@ ${String(mensagem || '').trim()}
 
 RESPOSTA DO CONSULTOR IA:`;
 
-    const resposta = await this._generateTextWithFallback([prompt]);
-    return String(resposta || '').trim();
+    const bruto = String(await this._generateTextWithFallback([prompt]) || '').trim();
+
+    let resposta = bruto;
+    let acoes = [];
+
+    const match = bruto.match(/<<<ACOES_IA>>>([\s\S]*?)<<<FIM_ACOES_IA>>>/);
+    if (match) {
+      resposta = bruto.replace(/<<<ACOES_IA>>>[\s\S]*?<<<FIM_ACOES_IA>>>/g, '').trim();
+      try {
+        const jsonStr = match[1].trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const parsed = JSON.parse(jsonStr);
+        if (Array.isArray(parsed)) {
+          acoes = parsed;
+        }
+      } catch (parseErr) {
+        console.warn('Falha ao parsear bloco ACOES_IA:', parseErr.message);
+      }
+    }
+
+    if (!resposta && acoes.length > 0) {
+      resposta = 'Preparei os dados abaixo. Confira e toque em **Confirmar** para salvar!';
+    }
+
+    return { resposta, acoes };
   }
 }
 

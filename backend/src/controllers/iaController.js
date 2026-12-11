@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const geminiService = require('../services/geminiService');
+const { normalizarTickerB3, isTipoNegociadoB3, buscarCotacaoB3 } = require('../services/b3QuoteService');
 
 const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -90,7 +91,7 @@ async function montarContextoFinanceiro(userId, mesParam) {
   mesesAlvoSet.add(mesReferencia);
   const mesesOrdenados = Array.from(mesesAlvoSet).sort();
 
-  const [contasRes, lancamentosRes, investimentosRes, metasCatRes] = await Promise.all([
+  const [contasRes, lancamentosRes, investimentosRes, metasCatRes, categoriasRes, subcategoriasRes] = await Promise.all([
     pool.query(
       'SELECT id, nome, tipo, saldo_inicial, limite_total, dia_vencimento FROM contas WHERE usuario_id = $1 ORDER BY tipo, nome',
       [userId]
@@ -123,12 +124,20 @@ async function montarContextoFinanceiro(userId, mesParam) {
        INNER JOIN categorias cat ON cat.id = lim.categoria_id
        WHERE lim.usuario_id = $1 AND lim.categoria_id IS NOT NULL AND lim.valor_limite > 0`,
       [userId]
+    ).catch(() => ({ rows: [] })),
+    pool.query(
+      'SELECT id, nome, tipo FROM categorias ORDER BY tipo, nome'
+    ).catch(() => ({ rows: [] })),
+    pool.query(
+      'SELECT id, nome, categoria_id FROM subcategorias ORDER BY categoria_id, nome'
     ).catch(() => ({ rows: [] }))
   ]);
 
   const contas = contasRes.rows || [];
   const lancamentos = lancamentosRes.rows || [];
   const investimentos = investimentosRes.rows || [];
+  const categorias = categoriasRes.rows || [];
+  const subcategorias = subcategoriasRes.rows || [];
   const metasPorCategoria = new Map();
   (metasCatRes.rows || []).forEach(m => {
     metasPorCategoria.set(m.categoria_nome, parseFloat(m.valor_limite) || 0);
@@ -143,8 +152,8 @@ async function montarContextoFinanceiro(userId, mesParam) {
   lines.push(`MESES NO RECORTE: ${mesesOrdenados.map(formatMesLabel).join(', ')}`);
   lines.push('');
 
-  // 1. Saldos atuais das contas
-  lines.push('=== SALDO ATUAL DAS CONTAS ===');
+  // 1. Saldos atuais das contas + IDs de referência para ações
+  lines.push('=== CADASTROS DISPONÍVEIS: CONTAS (COM IDs) ===');
   let saldoDisponivel = 0;
   let saldoCartoes = 0;
   if (contas.length === 0) {
@@ -157,10 +166,10 @@ async function montarContextoFinanceiro(userId, mesParam) {
         saldoCartoes += saldo;
         const lim = parseFloat(c.limite_total) || 0;
         const venc = c.dia_vencimento ? ` | Vence dia ${c.dia_vencimento}` : '';
-        lines.push(`- [${c.tipo}] ${c.nome}: Saldo/Fatura acumulada R$ ${fmtMoeda(saldo)}${lim > 0 ? ` | Limite R$ ${fmtMoeda(lim)}` : ''}${venc}`);
+        lines.push(`- ContaID=${c.id} | [${c.tipo}] ${c.nome}: Saldo/Fatura acumulada R$ ${fmtMoeda(saldo)}${lim > 0 ? ` | Limite R$ ${fmtMoeda(lim)}` : ''}${venc}`);
       } else {
         saldoDisponivel += saldo;
-        lines.push(`- [${c.tipo || 'Conta Corrente'}] ${c.nome}: R$ ${fmtMoeda(saldo)}`);
+        lines.push(`- ContaID=${c.id} | [${c.tipo || 'Conta Corrente'}] ${c.nome}: R$ ${fmtMoeda(saldo)}`);
       }
     });
     lines.push(`Total disponível (sem cartões): R$ ${fmtMoeda(saldoDisponivel)}`);
@@ -169,6 +178,21 @@ async function montarContextoFinanceiro(userId, mesParam) {
     }
   }
   lines.push('');
+
+  if (categorias.length > 0) {
+    lines.push('=== CADASTROS DISPONÍVEIS: CATEGORIAS E SUBCATEGORIAS (COM IDs) ===');
+    const subsPorCat = new Map();
+    subcategorias.forEach(s => {
+      const list = subsPorCat.get(Number(s.categoria_id)) || [];
+      list.push(`SubID=${s.id} "${s.nome}"`);
+      subsPorCat.set(Number(s.categoria_id), list);
+    });
+    categorias.forEach(cat => {
+      const subs = subsPorCat.get(Number(cat.id)) || [];
+      lines.push(`- CatID=${cat.id} | "${cat.nome}" (${cat.tipo})${subs.length ? ` | Subcategorias: ${subs.join(', ')}` : ''}`);
+    });
+    lines.push('');
+  }
 
   // 2. Resumo mensal (últimos 3 meses + mês filtrado)
   lines.push('=== RESUMO MÊS A MÊS ===');
@@ -235,11 +259,11 @@ async function montarContextoFinanceiro(userId, mesParam) {
   // 5. Saídas pendentes / em atraso no recorte (fora cartão de crédito)
   const pendentes = lancamentos.filter(l => isSaida(l) && !l.pago && l.conta_tipo !== 'Cartão de Crédito');
   if (pendentes.length > 0) {
-    lines.push('=== SAÍDAS PENDENTES / EM ATRASO (FORA CARTÃO) ===');
+    lines.push('=== SAÍDAS PENDENTES / EM ATRASO (FORA CARTÃO, COM IDs) ===');
     pendentes.slice(0, 25).forEach(l => {
       const dataIso = (l.data instanceof Date ? l.data.toISOString() : String(l.data)).slice(0, 10);
       const atrasoTag = dataIso < hojeStr ? ' [EM ATRASO]' : '';
-      lines.push(`- ${formatDataBr(l.data)} | ${l.descricao} | Conta: ${l.conta_nome || '-'} | Cat: ${l.categoria_nome || '-'} | R$ ${fmtMoeda(l.valor)}${atrasoTag}`);
+      lines.push(`- LancID=${l.id} | ${formatDataBr(l.data)} | ${l.descricao} | Conta: ${l.conta_nome || '-'} | Cat: ${l.categoria_nome || '-'} | R$ ${fmtMoeda(l.valor)}${atrasoTag}`);
     });
     lines.push('');
   }
@@ -296,8 +320,151 @@ async function montarContextoFinanceiro(userId, mesParam) {
   return {
     contextoTexto: lines.join('\n'),
     mesReferencia,
-    mesLabel: formatMesLabel(mesReferencia)
+    mesLabel: formatMesLabel(mesReferencia),
+    contas,
+    categorias,
+    subcategorias,
+    pendentes
   };
+}
+
+/**
+ * Valida e sanitiza propostas de ação retornadas pelo Gemini contra os registros reais do usuário
+ */
+async function sanitizarAcoesPropostas(acoesBrutas, { contas, categorias, subcategorias, pendentes }) {
+  if (!Array.isArray(acoesBrutas) || acoesBrutas.length === 0) return [];
+
+  const contasById = new Map(contas.map(c => [Number(c.id), c]));
+  const catsById = new Map(categorias.map(c => [Number(c.id), c]));
+  const subsById = new Map(subcategorias.map(s => [Number(s.id), s]));
+  const pendentesById = new Map(pendentes.map(p => [Number(p.id), p]));
+  const primeiraConta = contas[0] || null;
+  const primeiraContaInv = contas.find(c => c.tipo === 'Conta Investimento') || null;
+  const hojeIso = new Date().toISOString().slice(0, 10);
+
+  const TIPOS_LANC = new Set(['entrada', 'saida', 'transferencia', 'pagamento_fatura', 'estorno', 'neutro']);
+  const TIPOS_INV = new Set(['acao', 'fii', 'etf', 'bdr', 'tesouro', 'renda_fixa', 'fundo', 'cripto', 'outro']);
+
+  const validadas = [];
+
+  for (const item of acoesBrutas.slice(0, 10)) {
+    if (!item || typeof item !== 'object' || !item.acao || !item.dados) continue;
+    const d = item.dados;
+
+    if (item.acao === 'criar_lancamento') {
+      const tipo = TIPOS_LANC.has(String(d.tipo || '').toLowerCase()) ? String(d.tipo).toLowerCase() : 'saida';
+      const valor = parseFloat(String(d.valor ?? 0).replace(',', '.'));
+      if (!Number.isFinite(valor) || valor <= 0) continue;
+
+      const contaObj = contasById.get(Number(d.conta_id)) || primeiraConta;
+      const contaDestinoObj = (tipo === 'transferencia' || tipo === 'pagamento_fatura')
+        ? (contasById.get(Number(d.conta_destino_id)) || null)
+        : null;
+      const catObj = (tipo === 'transferencia' || tipo === 'pagamento_fatura')
+        ? null
+        : (catsById.get(Number(d.categoria_id)) || null);
+      const subObj = (catObj && subsById.get(Number(d.subcategoria_id))?.categoria_id === catObj.id)
+        ? subsById.get(Number(d.subcategoria_id))
+        : null;
+
+      const dataStr = typeof d.data === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d.data) ? d.data.slice(0, 10) : hojeIso;
+      const parcelado = Boolean(d.parcelado) && (parseInt(d.num_parcelas, 10) || 1) > 1;
+      const numParcelas = parcelado ? Math.min(60, Math.max(2, parseInt(d.num_parcelas, 10) || 2)) : 1;
+
+      const isCartao = contaObj?.tipo === 'Cartão de Crédito';
+      const pago = isCartao ? false : (d.pago !== undefined ? Boolean(d.pago) : (tipo === 'transferencia' || tipo === 'pagamento_fatura'));
+
+      validadas.push({
+        acao: 'criar_lancamento',
+        status: 'pending',
+        dados: {
+          tipo,
+          descricao: String(d.descricao || 'Lançamento').trim().slice(0, 150),
+          valor: Math.round(valor * 100) / 100,
+          data: dataStr,
+          conta_id: contaObj ? contaObj.id : '',
+          conta_destino_id: contaDestinoObj ? contaDestinoObj.id : '',
+          categoria_id: catObj ? catObj.id : '',
+          subcategoria_id: subObj ? subObj.id : '',
+          pago,
+          parcelado,
+          num_parcelas: numParcelas
+        }
+      });
+    } else if (item.acao === 'marcar_pago') {
+      const pend = pendentesById.get(Number(d.lancamento_id));
+      if (!pend) continue;
+      validadas.push({
+        acao: 'marcar_pago',
+        status: 'pending',
+        dados: {
+          lancamento_id: pend.id,
+          descricao: pend.descricao,
+          valor: parseFloat(pend.valor) || 0,
+          data: (pend.data instanceof Date ? pend.data.toISOString() : String(pend.data)).slice(0, 10),
+          conta_nome: pend.conta_nome || '-',
+          categoria_nome: pend.categoria_nome || '-'
+        }
+      });
+    } else if (item.acao === 'criar_investimento') {
+      const contaInv = (contasById.get(Number(d.conta_id))?.tipo === 'Conta Investimento')
+        ? contasById.get(Number(d.conta_id))
+        : primeiraContaInv;
+      if (!contaInv) continue;
+
+      const tipoAtivo = TIPOS_INV.has(String(d.tipo_ativo || '').toLowerCase())
+        ? String(d.tipo_ativo).toLowerCase()
+        : 'acao';
+      const operacao = ['compra', 'venda', 'posicao'].includes(String(d.operacao || 'compra').toLowerCase())
+        ? String(d.operacao).toLowerCase()
+        : 'compra';
+      const quantidade = parseFloat(String(d.quantidade ?? 0).replace(',', '.'));
+      const precoUnit = parseFloat(String(d.preco_unitario ?? 0).replace(',', '.'));
+      if (!Number.isFinite(quantidade) || quantidade <= 0 || !Number.isFinite(precoUnit) || precoUnit < 0) continue;
+
+      const tickerNorm = d.ticker
+        ? (isTipoNegociadoB3(tipoAtivo) ? normalizarTickerB3(d.ticker) : String(d.ticker).trim().toUpperCase().slice(0, 30))
+        : '';
+
+      let precoAtual = precoUnit;
+      let nomeFinal = String(d.nome || tickerNorm || 'Investimento').trim();
+
+      if (isTipoNegociadoB3(tipoAtivo) && tickerNorm) {
+        try {
+          const cot = await buscarCotacaoB3(tickerNorm);
+          if (cot) {
+            precoAtual = cot.preco;
+            if (!d.nome || nomeFinal === tickerNorm) {
+              nomeFinal = cot.nome || tickerNorm;
+            }
+          }
+        } catch {
+          // Mantém preço informado se B3 não responder
+        }
+      }
+
+      validadas.push({
+        acao: 'criar_investimento',
+        status: 'pending',
+        dados: {
+          conta_id: contaInv.id,
+          conta_nome: contaInv.nome,
+          operacao,
+          tipo_ativo: tipoAtivo,
+          ticker: tickerNorm,
+          nome: nomeFinal,
+          quantidade,
+          preco_unitario: precoUnit,
+          preco_atual: precoAtual,
+          data: typeof d.data === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d.data) ? d.data.slice(0, 10) : hojeIso,
+          taxa_rentabilidade: d.taxa_rentabilidade ? String(d.taxa_rentabilidade).trim() : '',
+          data_vencimento: typeof d.data_vencimento === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d.data_vencimento) ? d.data_vencimento.slice(0, 10) : ''
+        }
+      });
+    }
+  }
+
+  return validadas;
 }
 
 function garantirAcessoPro(req, res) {
@@ -425,8 +592,13 @@ exports.chat = async (req, res) => {
       console.warn('Aviso ao ler histórico do chat IA:', histErr.message);
     }
 
-    const { contextoTexto, mesReferencia, mesLabel } = await montarContextoFinanceiro(req.userId, mes);
-    const resposta = await geminiService.chatFinancialAssistant(contextoTexto, msgLimpa, historicoRecente);
+    const contexto = await montarContextoFinanceiro(req.userId, mes);
+    const { resposta, acoes: acoesBrutas } = await geminiService.chatFinancialAssistant(
+      contexto.contextoTexto,
+      msgLimpa,
+      historicoRecente
+    );
+    const acoes = await sanitizarAcoesPropostas(acoesBrutas, contexto);
 
     // Salvar pergunta do usuário e resposta da IA no PostgreSQL e manter no máximo 60 mensagens recentes por usuário
     try {
@@ -452,8 +624,9 @@ exports.chat = async (req, res) => {
 
     res.json({
       resposta,
-      mesReferencia,
-      mesLabel,
+      acoes,
+      mesReferencia: contexto.mesReferencia,
+      mesLabel: contexto.mesLabel,
       geradoEm: new Date().toISOString()
     });
   } catch (error) {
