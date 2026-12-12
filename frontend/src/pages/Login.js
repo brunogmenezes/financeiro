@@ -59,7 +59,7 @@ function Login() {
     try {
       if (isRegister) {
         await register(formData.nome, formData.email, formData.senha);
-        triggerToast('Conta criada com sucesso! Faça login para continuar.');
+        triggerToast('Conta criada com 7 dias grátis no plano PRO! Faça login para começar.');
         setIsRegister(false);
         setFormData({ nome: '', email: formData.email, senha: '' });
       } else {
@@ -153,7 +153,7 @@ function Login() {
             <h1>{isRegister ? 'Crie sua conta' : 'Bem-vindo de volta'}</h1>
             <p>
               {isRegister
-                ? 'Comece gratuitamente e organize suas finanças em minutos.'
+                ? 'Ganhe 7 dias grátis no plano PRO para testar tudo — sem cartão de crédito.'
                 : 'Entre para acessar seu painel financeiro e consultor IA.'}
             </p>
           </div>

@@ -25,11 +25,35 @@ import './Sidebar.css';
 function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || '{}'));
   const [profileOpen, setProfileOpen] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    const syncUser = () => {
+      setUser(JSON.parse(localStorage.getItem('user') || '{}'));
+    };
+    window.addEventListener('prospera:user-updated', syncUser);
+    window.addEventListener('storage', syncUser);
+    return () => {
+      window.removeEventListener('prospera:user-updated', syncUser);
+      window.removeEventListener('storage', syncUser);
+    };
+  }, []);
+
+  const getTrialDaysLeft = () => {
+    if (!user.pro_expires_at) return null;
+    return Math.max(0, Math.ceil((new Date(user.pro_expires_at) - new Date()) / (1000 * 60 * 60 * 24)));
+  };
+
+  const trialDaysLeft = user.is_pro && user.is_trial && !user.is_admin ? getTrialDaysLeft() : null;
+  const planPillLabel = user.is_admin
+    ? 'ADMIN'
+    : user.is_pro && user.is_trial
+    ? `TRIAL${trialDaysLeft !== null ? ` ${trialDaysLeft}d` : ''}`
+    : 'PRO';
 
   const handleLogout = () => {
     localStorage.clear();
@@ -92,7 +116,7 @@ function Sidebar() {
           </span>
           <span className="mobile-brand-name">Prospera</span>
           {(user.is_pro || user.is_admin) && (
-            <span className="brand-pro-pill">{user.is_admin ? 'ADMIN' : 'PRO'}</span>
+            <span className={`brand-pro-pill ${user.is_trial && !user.is_admin ? 'trial' : ''}`}>{planPillLabel}</span>
           )}
         </button>
 
@@ -133,7 +157,7 @@ function Sidebar() {
               <div className="brand-title-row">
                 <h1 className="brand-name">Prospera</h1>
                 {(user.is_pro || user.is_admin) && (
-                  <span className="brand-pro-pill">{user.is_admin ? 'ADMIN' : 'PRO'}</span>
+                  <span className={`brand-pro-pill ${user.is_trial && !user.is_admin ? 'trial' : ''}`}>{planPillLabel}</span>
                 )}
               </div>
               <span className="brand-tagline">Gestão Inteligente</span>
@@ -216,7 +240,13 @@ function Sidebar() {
             <div className="profile-info">
               <span className="profile-name">{user.nome || 'Usuário'}</span>
               <span className="profile-role">
-                {user.is_admin ? 'Administrador' : user.is_pro ? 'Plano PRO' : 'Plano Básico'}
+                {user.is_admin
+                  ? 'Administrador'
+                  : user.is_pro && user.is_trial
+                  ? `Teste PRO${trialDaysLeft !== null ? ` (${trialDaysLeft}d)` : ''}`
+                  : user.is_pro
+                  ? 'Plano PRO'
+                  : 'Plano Normal'}
               </span>
             </div>
             <ChevronUp size={16} className={`profile-arrow ${profileOpen ? 'open' : ''}`} />

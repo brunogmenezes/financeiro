@@ -109,7 +109,7 @@ exports.togglePro = async (req, res) => {
     }
 
     await pool.query(
-      'UPDATE usuarios SET is_pro = $1, pro_expires_at = $2 WHERE id = $3', 
+      'UPDATE usuarios SET is_pro = $1, is_trial = false, pro_expires_at = $2 WHERE id = $3', 
       [isPro, expiryDate, id]
     );
 

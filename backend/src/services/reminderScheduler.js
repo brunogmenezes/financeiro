@@ -231,6 +231,24 @@ async function sendAutomatedEmails() {
     console.error('❌ Erro ao verificar e-mails de inatividade:', error.message);
   }
   
+    // 0. Rebaixar automaticamente usuários com PRO/Trial expirado antes das campanhas
+    try {
+      const downgraded = await pool.query(
+        `UPDATE usuarios
+         SET is_pro = false, is_trial = false
+         WHERE is_pro = true
+           AND (is_admin IS NOT TRUE)
+           AND pro_expires_at IS NOT NULL
+           AND pro_expires_at <= CURRENT_TIMESTAMP
+         RETURNING email`
+      );
+      if (downgraded.rows.length > 0) {
+        console.log(`⏳ ${downgraded.rows.length} usuário(s) com PRO/Trial expirado voltaram ao plano normal.`);
+      }
+    } catch (err) {
+      console.error('❌ Erro ao expirar planos PRO/Trial vencidos:', err.message);
+    }
+
   // 2. E-mail de Aviso de Vencimento de Assinatura (Exatamente 3 dias antes)
   try {
     const expirationResult = await pool.query(
@@ -262,6 +280,16 @@ async function sendAutomatedEmails() {
 
 async function checkCustomReminders() {
   try {
+    // Garantir que usuários com PRO/Trial vencido sejam bloqueados antes de disparar lembretes PRO
+    await pool.query(
+      `UPDATE usuarios
+       SET is_pro = false, is_trial = false
+       WHERE is_pro = true
+         AND (is_admin IS NOT TRUE)
+         AND pro_expires_at IS NOT NULL
+         AND pro_expires_at <= CURRENT_TIMESTAMP`
+    );
+
     // Buscar lembretes ativos de usuários PRO que já passaram do horário programado
     const query = `
       SELECT l.*, u.email, u.whatsapp, u.nome as usuario_nome, u.is_pro 

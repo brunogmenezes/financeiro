@@ -6,6 +6,29 @@ const { OAuth2Client } = require('google-auth-library');
 const crypto = require('crypto');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const TRIAL_DAYS = 7;
+
+function buildTrialExpiryDate() {
+  const expiry = new Date();
+  expiry.setDate(expiry.getDate() + TRIAL_DAYS);
+  return expiry;
+}
+
+async function syncProExpiration(user) {
+  if (!user) return user;
+  if (user.is_pro && !user.is_admin && user.pro_expires_at) {
+    if (new Date() > new Date(user.pro_expires_at)) {
+      await pool.query(
+        'UPDATE usuarios SET is_pro = false, is_trial = false WHERE id = $1',
+        [user.id]
+      );
+      user.is_pro = false;
+      user.is_trial = false;
+      console.log(`⏳ Acesso PRO/Trial do usuário ${user.email || user.id} expirou e voltou para o plano normal.`);
+    }
+  }
+  return user;
+}
 
 // Login com Google
 exports.googleLogin = async (req, res) => {
@@ -26,18 +49,21 @@ exports.googleLogin = async (req, res) => {
     let user;
     
     if (userResult.rows.length === 0) {
-      // Criar novo usuário se não existir
+      // Criar novo usuário com 7 dias de teste grátis no modo PRO
       const randomPassword = crypto.randomBytes(16).toString('hex');
       const hashedPassword = await bcrypt.hash(randomPassword, 10);
+      const trialExpiresAt = buildTrialExpiryDate();
       
       const insertResult = await pool.query(
-        'INSERT INTO usuarios (nome, email, senha, google_id) VALUES ($1, $2, $3, $4) RETURNING id, nome, email',
-        [nome, email, hashedPassword, google_id]
+        `INSERT INTO usuarios (nome, email, senha, google_id, is_pro, is_trial, trial_used, pro_expires_at)
+         VALUES ($1, $2, $3, $4, TRUE, TRUE, TRUE, $5)
+         RETURNING id, nome, email, cor_tema, whatsapp, is_admin, is_pro, is_trial, pro_expires_at`,
+        [nome, email, hashedPassword, google_id, trialExpiresAt]
       );
       user = insertResult.rows[0];
       
       // Registrar log
-      await registrarLog(user.id, user.nome, 'CRIAR', 'usuarios', user.id, `Novo usuário via Google: ${email}`);
+      await registrarLog(user.id, user.nome, 'CRIAR', 'usuarios', user.id, `Novo usuário via Google (Trial PRO ${TRIAL_DAYS} dias): ${email}`);
 
       // Enviar e-mail de boas-vindas
       const { sendEmailTemplate } = require('../services/emailService');
@@ -53,6 +79,7 @@ exports.googleLogin = async (req, res) => {
         await pool.query('UPDATE usuarios SET google_id = $1 WHERE id = $2', [google_id, user.id]);
         user.google_id = google_id;
       }
+      await syncProExpiration(user);
     }
     
     // Gerar token JWT
@@ -70,7 +97,9 @@ exports.googleLogin = async (req, res) => {
         cor_tema: user.cor_tema || 'roxo',
         whatsapp: user.whatsapp || '',
         is_admin: user.is_admin,
-        is_pro: user.is_pro
+        is_pro: Boolean(user.is_pro),
+        is_trial: Boolean(user.is_trial),
+        pro_expires_at: user.pro_expires_at || null
       }
     });
 
@@ -95,11 +124,14 @@ exports.register = async (req, res) => {
 
     // Hash da senha
     const hashedPassword = await bcrypt.hash(senha, 10);
+    const trialExpiresAt = buildTrialExpiryDate();
 
-    // Inserir usuário
+    // Inserir usuário já com 7 dias de teste grátis no modo PRO
     const result = await pool.query(
-      'INSERT INTO usuarios (nome, email, senha) VALUES ($1, $2, $3) RETURNING id, nome, email',
-      [nome, email, hashedPassword]
+      `INSERT INTO usuarios (nome, email, senha, is_pro, is_trial, trial_used, pro_expires_at)
+       VALUES ($1, $2, $3, TRUE, TRUE, TRUE, $4)
+       RETURNING id, nome, email, is_pro, is_trial, pro_expires_at`,
+      [nome, email, hashedPassword, trialExpiresAt]
     );
 
     // Registrar log
@@ -109,7 +141,7 @@ exports.register = async (req, res) => {
       'CRIAR',
       'usuarios',
       result.rows[0].id,
-      `Novo usuário registrado: ${nome} (${email})`
+      `Novo usuário registrado (Trial PRO ${TRIAL_DAYS} dias): ${nome} (${email})`
     );
 
     // Enviar e-mail de boas-vindas
@@ -120,7 +152,10 @@ exports.register = async (req, res) => {
       variables: { nome, email }
     }).catch(err => console.error('Erro ao enviar e-mail de boas-vindas:', err.message));
 
-    res.status(201).json({ message: 'Usuário criado com sucesso', user: result.rows[0] });
+    res.status(201).json({
+      message: `Usuário criado com sucesso! Você ganhou ${TRIAL_DAYS} dias grátis no plano PRO.`,
+      user: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Erro ao registrar usuário' });
@@ -146,6 +181,9 @@ exports.login = async (req, res) => {
       return res.status(401).json({ error: 'Credenciais inválidas' });
     }
 
+    // Verificar se o trial ou plano PRO expirou antes de responder
+    await syncProExpiration(user);
+
     // Gerar token
     const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
@@ -168,7 +206,9 @@ exports.login = async (req, res) => {
         cor_tema: user.cor_tema || 'roxo',
         whatsapp: user.whatsapp || '',
         is_admin: user.is_admin,
-        is_pro: user.is_pro
+        is_pro: Boolean(user.is_pro),
+        is_trial: Boolean(user.is_trial),
+        pro_expires_at: user.pro_expires_at || null
       }
     });
 
@@ -184,7 +224,10 @@ exports.login = async (req, res) => {
 exports.getPerfil = async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, nome, email, cor_tema, whatsapp, created_at, onboarding_completed, (google_id IS NOT NULL) as is_google FROM usuarios WHERE id = $1',
+      `SELECT id, nome, email, cor_tema, whatsapp, created_at, onboarding_completed,
+              is_admin, is_pro, is_trial, trial_used, pro_expires_at,
+              (google_id IS NOT NULL) as is_google
+       FROM usuarios WHERE id = $1`,
       [req.userId]
     );
 
@@ -192,7 +235,8 @@ exports.getPerfil = async (req, res) => {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
 
-    res.json(result.rows[0]);
+    const user = await syncProExpiration(result.rows[0]);
+    res.json(user);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Erro ao buscar perfil' });

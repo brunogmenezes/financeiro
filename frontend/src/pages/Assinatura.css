@@ -186,3 +186,142 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+.plan-badge-v2.trial {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  box-shadow: none;
+}
+
+.plan-badge-v2.free {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+}
+
+.subscription-cta-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid rgba(79, 70, 229, 0.2);
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-xs);
+}
+
+.subscription-cta-copy h3 {
+  margin: 0 0 6px 0;
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+}
+
+.subscription-cta-copy p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary, #475569);
+  line-height: 1.5;
+}
+
+.subscription-pix-btn {
+  align-self: flex-start;
+}
+
+.subscription-error-msg {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.subscription-paid-msg {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.subscription-pix-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: var(--surface-subtle, #f8fafc);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.pix-box-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main, #0f172a);
+}
+
+.subscription-pix-qr {
+  width: 200px;
+  height: 200px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: #ffffff;
+  padding: 8px;
+}
+
+.subscription-pix-copy-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.subscription-pix-copy-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: #ffffff;
+  font-size: 0.82rem;
+  color: var(--text-secondary, #475569);
+}
+
+.pix-waiting-note {
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+}
+
+@media (max-width: 768px) {
+  .subscription-cta-card {
+    padding: 18px 16px;
+  }
+
+  .subscription-pix-btn {
+    width: 100%;
+  }
+
+  .subscription-pix-copy-row {
+    flex-direction: column;
+  }
+
+  .subscription-pix-copy-row .btn-primary {
+    width: 100%;
+  }
+}

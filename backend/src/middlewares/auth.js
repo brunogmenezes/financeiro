@@ -11,9 +11,9 @@ const authMiddleware = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    // Buscar usuário e verificar status PRO
+    // Buscar usuário e verificar status PRO / Trial
     const result = await pool.query(
-      'SELECT id, nome, email, is_pro, pro_expires_at, is_admin FROM usuarios WHERE id = $1', 
+      'SELECT id, nome, email, is_pro, is_trial, pro_expires_at, is_admin FROM usuarios WHERE id = $1', 
       [decoded.id]
     );
     
@@ -23,14 +23,15 @@ const authMiddleware = async (req, res, next) => {
     
     let user = result.rows[0];
     
-    // Verificar se o acesso PRO expirou
+    // Verificar se o acesso PRO ou Trial de 7 dias expirou
     if (user.is_pro && user.pro_expires_at && !user.is_admin) {
       const now = new Date();
       if (now > new Date(user.pro_expires_at)) {
-        // Expirou! Atualizar no banco e no objeto local
-        await pool.query('UPDATE usuarios SET is_pro = false WHERE id = $1', [user.id]);
+        // Expirou! Atualizar no banco e voltar para o plano normal
+        await pool.query('UPDATE usuarios SET is_pro = false, is_trial = false WHERE id = $1', [user.id]);
         user.is_pro = false;
-        console.log(`Acesso PRO do usuário ${user.email} expirou.`);
+        user.is_trial = false;
+        console.log(`⏳ Acesso PRO/Trial do usuário ${user.email} expirou e voltou para o plano normal.`);
       }
     }
     

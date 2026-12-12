@@ -46,12 +46,16 @@ const checkStatus = async (req, res) => {
     
     if (status === 'CONCLUIDA') {
       console.log(`Pagamento confirmado para TXID ${txid}. Liberando PRO...`);
-      // Atualizar usuário para PRO por 30 dias
-      const expiryDate = new Date();
+      // Se ainda tiver dias ativos (trial ou assinatura vigente), soma 30 dias sobre a validade atual
+      const currentRes = await pool.query('SELECT is_pro, pro_expires_at FROM usuarios WHERE id = $1', [req.userId]);
+      const now = new Date();
+      const currentExpiry = currentRes.rows[0]?.pro_expires_at ? new Date(currentRes.rows[0].pro_expires_at) : null;
+      const baseDate = currentRes.rows[0]?.is_pro && currentExpiry && currentExpiry > now ? new Date(currentExpiry) : now;
+      const expiryDate = new Date(baseDate);
       expiryDate.setDate(expiryDate.getDate() + 30);
       
       await pool.query(
-        'UPDATE usuarios SET is_pro = true, pro_expires_at = $1 WHERE id = $2',
+        'UPDATE usuarios SET is_pro = true, is_trial = false, pro_expires_at = $1 WHERE id = $2',
         [expiryDate, req.userId]
       );
 
@@ -97,15 +101,18 @@ const webhook = async (req, res) => {
           }
 
           // 2. Buscar o usuário vinculado a este txid
-          const userRes = await pool.query('SELECT id, nome FROM usuarios WHERE efi_id = $1', [p.txid]);
+          const userRes = await pool.query('SELECT id, nome, is_pro, pro_expires_at FROM usuarios WHERE efi_id = $1', [p.txid]);
           if (userRes.rows.length === 0) {
             console.log(`Usuário não encontrado para o TXID ${p.txid}`);
             continue;
           }
           const user = userRes.rows[0];
 
-          // 3. Calcular nova validade (30 dias)
-          const expiryDate = new Date();
+          // 3. Calcular nova validade (30 dias a partir de agora ou da validade vigente)
+          const now = new Date();
+          const currentExpiry = user.pro_expires_at ? new Date(user.pro_expires_at) : null;
+          const baseDate = user.is_pro && currentExpiry && currentExpiry > now ? new Date(currentExpiry) : now;
+          const expiryDate = new Date(baseDate);
           expiryDate.setDate(expiryDate.getDate() + 30);
 
           // 4. Buscar preço global atual para registro
@@ -116,7 +123,7 @@ const webhook = async (req, res) => {
           await pool.query('BEGIN');
           try {
             await pool.query(
-              'UPDATE usuarios SET is_pro = true, pro_expires_at = $1 WHERE id = $2',
+              'UPDATE usuarios SET is_pro = true, is_trial = false, pro_expires_at = $1 WHERE id = $2',
               [expiryDate, user.id]
             );
 
@@ -149,13 +156,20 @@ const getHistory = async (req, res) => {
       [req.userId]
     );
 
-    // Buscar data de expiração atual do usuário
-    const userRes = await pool.query('SELECT pro_expires_at FROM usuarios WHERE id = $1', [req.userId]);
-    const expiresAt = userRes.rows[0].pro_expires_at;
+    // Buscar status PRO / Trial e data de expiração atual do usuário
+    const userRes = await pool.query(
+      'SELECT is_pro, is_trial, trial_used, pro_expires_at, is_admin FROM usuarios WHERE id = $1',
+      [req.userId]
+    );
+    const u = userRes.rows[0] || {};
 
     res.json({
       history: history.rows,
-      expiresAt: expiresAt
+      expiresAt: u.pro_expires_at || null,
+      isPro: Boolean(u.is_pro),
+      isTrial: Boolean(u.is_trial),
+      trialUsed: Boolean(u.trial_used),
+      isAdmin: Boolean(u.is_admin)
     });
   } catch (error) {
     console.error('Erro ao buscar histórico:', error);

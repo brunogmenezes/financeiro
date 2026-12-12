@@ -174,7 +174,7 @@ function Dashboard() {
   const [selectedContas, setSelectedContas] = useState([]);
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || '{}'));
 
   useEffect(() => {
     if (formData.conta_id) {
@@ -254,7 +254,31 @@ function Dashboard() {
   const checkOnboarding = async () => {
     try {
       const response = await getPerfil();
-      if (!response.data.onboarding_completed) {
+      const perfil = response.data || {};
+      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+      const wasPro = Boolean(storedUser.is_pro);
+
+      const updatedUser = {
+        ...storedUser,
+        nome: perfil.nome ?? storedUser.nome,
+        email: perfil.email ?? storedUser.email,
+        cor_tema: perfil.cor_tema ?? storedUser.cor_tema,
+        whatsapp: perfil.whatsapp ?? storedUser.whatsapp,
+        is_admin: perfil.is_admin ?? storedUser.is_admin,
+        is_pro: Boolean(perfil.is_pro),
+        is_trial: Boolean(perfil.is_trial),
+        pro_expires_at: perfil.pro_expires_at || null
+      };
+
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      window.dispatchEvent(new CustomEvent('prospera:user-updated'));
+
+      if (wasPro && !updatedUser.is_pro && !updatedUser.is_admin) {
+        triggerToast('Seu período de teste PRO terminou. Você voltou para o plano normal — assine o PRO quando quiser!', 'error');
+      }
+
+      if (!perfil.onboarding_completed) {
         setShowWizard(true);
       }
     } catch (e) {
@@ -466,8 +490,10 @@ function Dashboard() {
           triggerToast('Parabéns! Você agora é PRO!', 'success');
           
           // Atualizar usuário no localStorage
-          const updatedUser = { ...user, is_pro: true };
+          const updatedUser = { ...user, is_pro: true, is_trial: false };
           localStorage.setItem('user', JSON.stringify(updatedUser));
+          setUser(updatedUser);
+          window.dispatchEvent(new CustomEvent('prospera:user-updated'));
           
           // Recarregar após 3 segundos
           setTimeout(() => {
@@ -2043,6 +2069,43 @@ function Dashboard() {
             </button>
           </div>
         </div>
+
+        {/* Banner de Período de Teste Grátis (7 dias PRO) */}
+        {user.is_pro && user.is_trial && !user.is_admin && user.pro_expires_at && (() => {
+          const msLeft = new Date(user.pro_expires_at) - new Date();
+          const daysLeft = Math.max(0, Math.ceil(msLeft / (1000 * 60 * 60 * 24)));
+          const isUrgent = daysLeft <= 2;
+          const expiryStr = new Date(user.pro_expires_at).toLocaleDateString('pt-BR');
+          return (
+            <div className={`trial-banner ${isUrgent ? 'urgent' : ''}`}>
+              <div className="trial-banner-info">
+                <span className="trial-banner-icon">
+                  <Crown size={18} strokeWidth={2.1} />
+                </span>
+                <div className="trial-banner-text">
+                  <strong>
+                    {daysLeft === 0
+                      ? 'Seu teste grátis PRO encerra hoje!'
+                      : daysLeft === 1
+                      ? 'Último dia do seu teste grátis PRO!'
+                      : `Teste grátis PRO ativo • ${daysLeft} dias restantes`}
+                  </strong>
+                  <span>
+                    Você está usando todos os recursos PRO até {expiryStr}. Após o prazo, a conta volta ao plano normal se não assinar.
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-trial-upgrade"
+                onClick={handleUpgradeClick}
+              >
+                <Sparkles size={15} strokeWidth={2.2} />
+                <span>Assinar PRO — R$ {parseFloat(subscriptionPrice || 9.99).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/mês</span>
+              </button>
+            </div>
+          );
+        })()}
 
         <div className="dashboard-main-grid">
           <div className="dashboard-left-column">

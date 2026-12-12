@@ -25,10 +25,8 @@ router.post('/', auth, async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Título, data/hora e recorrência são obrigatórios' });
     }
 
-    // Verificar se o usuário é PRO
-    const userResult = await pool.query('SELECT is_pro FROM usuarios WHERE id = $1', [req.userId]);
-    const isPro = userResult.rows[0]?.is_pro;
-    if (!isPro) {
+    // Verificar se o usuário é PRO ou Admin (authMiddleware já validou expiração do trial/PRO)
+    if (!req.user?.is_pro && !req.user?.is_admin) {
       return res.status(403).json({ ok: false, error: 'Apenas usuários PRO podem criar lembretes personalizados.' });
     }
 
@@ -55,10 +53,8 @@ router.put('/:id', auth, async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Título, data/hora e recorrência são obrigatórios' });
     }
 
-    // Verificar se o usuário é PRO
-    const userResult = await pool.query('SELECT is_pro FROM usuarios WHERE id = $1', [req.userId]);
-    const isPro = userResult.rows[0]?.is_pro;
-    if (!isPro) {
+    // Verificar se o usuário é PRO ou Admin (authMiddleware já validou expiração do trial/PRO)
+    if (!req.user?.is_pro && !req.user?.is_admin) {
       return res.status(403).json({ ok: false, error: 'Apenas usuários PRO podem gerenciar lembretes personalizados.' });
     }
 
