@@ -6,7 +6,29 @@ import {
   Plus,
   Crown,
   SlidersHorizontal,
-  ArrowUp
+  ArrowUp,
+  Eye,
+  EyeOff,
+  CreditCard,
+  Landmark,
+  PiggyBank,
+  TrendingUp,
+  Banknote,
+  Wallet,
+  Calendar,
+  FileUp,
+  Copy,
+  Download,
+  BarChart3,
+  Target,
+  Layers,
+  AlertTriangle,
+  MessageSquare,
+  Send,
+  CheckCircle2,
+  Lightbulb,
+  Loader2,
+  X
 } from 'lucide-react';
 import { Bar, Pie, Line } from 'react-chartjs-2';
 import {
@@ -1552,16 +1574,16 @@ function Dashboard() {
           type: 'line',
           label: 'Saldo do Mês',
           data: balanco,
-          borderColor: '#6366f1',
+          borderColor: '#4f46e5',
           borderWidth: 2.5,
-          pointBackgroundColor: '#fff',
-          pointBorderColor: '#6366f1',
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#4f46e5',
           pointBorderWidth: 2,
-          pointRadius: 4,
+          pointRadius: 3.5,
           pointHoverRadius: 6,
-          tension: 0.4,
+          tension: 0.38,
           fill: true,
-          backgroundColor: 'rgba(99, 102, 241, 0.08)',
+          backgroundColor: 'rgba(79, 70, 229, 0.07)',
           order: 0,
           yAxisID: 'y',
         },
@@ -1569,12 +1591,12 @@ function Dashboard() {
           type: 'bar',
           label: 'Entradas',
           data: entradas,
-          backgroundColor: 'rgba(34, 197, 94, 0.75)',
-          hoverBackgroundColor: 'rgba(34, 197, 94, 0.95)',
+          backgroundColor: 'rgba(16, 185, 129, 0.82)',
+          hoverBackgroundColor: '#059669',
           borderRadius: { topLeft: 6, topRight: 6 },
           borderSkipped: false,
-          barPercentage: 0.7,
-          categoryPercentage: 0.8,
+          barPercentage: 0.68,
+          categoryPercentage: 0.78,
           order: 1,
           yAxisID: 'y',
         },
@@ -1582,12 +1604,12 @@ function Dashboard() {
           type: 'bar',
           label: 'Saídas',
           data: saidas,
-          backgroundColor: 'rgba(239, 68, 68, 0.7)',
-          hoverBackgroundColor: 'rgba(239, 68, 68, 0.95)',
+          backgroundColor: 'rgba(244, 63, 94, 0.78)',
+          hoverBackgroundColor: '#e11d48',
           borderRadius: { topLeft: 6, topRight: 6 },
           borderSkipped: false,
-          barPercentage: 0.7,
-          categoryPercentage: 0.8,
+          barPercentage: 0.68,
+          categoryPercentage: 0.78,
           order: 1,
           yAxisID: 'y',
         },
@@ -1605,22 +1627,29 @@ function Dashboard() {
     plugins: {
       legend: {
         position: 'top',
+        align: 'end',
         labels: {
           usePointStyle: true,
-          padding: 20,
-          font: { size: 12, weight: '600' }
+          pointStyle: 'circle',
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 16,
+          color: '#475569',
+          font: { family: "'Inter', sans-serif", size: 12, weight: '600' }
         }
       },
       tooltip: {
-        backgroundColor: 'rgba(255, 255, 255, 0.97)',
-        titleColor: '#1e293b',
-        bodyColor: '#475569',
-        borderColor: '#e2e8f0',
+        backgroundColor: '#0f172a',
+        titleColor: '#f8fafc',
+        bodyColor: '#e2e8f0',
+        borderColor: 'rgba(255, 255, 255, 0.08)',
         borderWidth: 1,
-        padding: 14,
+        padding: 12,
         boxPadding: 6,
         usePointStyle: true,
         cornerRadius: 12,
+        titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12.5, weight: '700' },
+        bodyFont: { family: "'Inter', sans-serif", size: 12, weight: '500' },
         callbacks: {
           label: function(context) {
             let label = context.dataset.label || '';
@@ -1637,7 +1666,7 @@ function Dashboard() {
       x: {
         grid: { display: false },
         ticks: {
-          font: { size: 11, weight: '600' },
+          font: { family: "'Inter', sans-serif", size: 11, weight: '600' },
           color: '#64748b',
           maxRotation: 45,
           minRotation: 0,
@@ -1647,10 +1676,10 @@ function Dashboard() {
       y: {
         beginAtZero: true,
         stacked: false,
-        grid: { color: 'rgba(0, 0, 0, 0.04)', drawBorder: false },
+        grid: { color: 'rgba(15, 23, 42, 0.05)', drawBorder: false },
         border: { display: false },
         ticks: {
-          font: { size: 11 },
+          font: { family: "'Inter', sans-serif", size: 11, weight: '500' },
           color: '#94a3b8',
           callback: value => {
             if (Math.abs(value) >= 1000) {
@@ -1705,10 +1734,10 @@ function Dashboard() {
         {
           data: sortedData,
           backgroundColor: sortedColors,
-          borderColor: 'white',
-          borderWidth: 3,
-          hoverOffset: 15,
-          spacing: 5,
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          hoverOffset: 8,
+          spacing: 3,
         },
       ],
     };
@@ -1717,7 +1746,7 @@ function Dashboard() {
   const pieChartOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    cutout: '80%',
+    cutout: '78%',
     plugins: {
       legend: {
         display: false
@@ -1733,8 +1762,8 @@ function Dashboard() {
     const mesParaGrafico = filterMes !== 'TODOS' ? filterMes : new Date().toLocaleDateString('en-CA').slice(0, 7);
     const saidasPorConta = {};
     
-    // Cores para as contas (já que não possuem cor definida no banco)
-    const coresDisponiveis = ['#6366f1', '#22c55e', '#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#0ea5e9'];
+    // Paleta Clean Fintech para contas
+    const coresDisponiveis = ['#4f46e5', '#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#8b5cf6', '#14b8a6', '#ec4899', '#64748b', '#06b6d4'];
     const coresConta = {};
     let colorIndex = 0;
 
@@ -1774,10 +1803,10 @@ function Dashboard() {
         {
           data: sortedData,
           backgroundColor: sortedColors,
-          borderColor: 'white',
-          borderWidth: 3,
-          hoverOffset: 15,
-          spacing: 5,
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          hoverOffset: 8,
+          spacing: 3,
         },
       ],
     };
@@ -1872,12 +1901,13 @@ function Dashboard() {
           fill: true,
           label: modoGraficoProjetivo ? 'Fluxo de Caixa (Projetivo)' : 'Fluxo de Caixa',
           data: saldosAcumulados,
-          borderColor: modoGraficoProjetivo ? '#8b5cf6' : '#10b981',
-          backgroundColor: modoGraficoProjetivo ? 'rgba(139, 92, 246, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-          tension: 0.4,
+          borderColor: modoGraficoProjetivo ? '#4f46e5' : '#10b981',
+          backgroundColor: modoGraficoProjetivo ? 'rgba(79, 70, 229, 0.08)' : 'rgba(16, 185, 129, 0.09)',
+          tension: 0.38,
           pointRadius: 2,
-          pointBackgroundColor: modoGraficoProjetivo ? '#8b5cf6' : '#10b981',
-          borderWidth: 3,
+          pointHoverRadius: 5,
+          pointBackgroundColor: modoGraficoProjetivo ? '#4f46e5' : '#10b981',
+          borderWidth: 2.5,
           entradas: entradasPorDia,
           saidas: saidasPorDia,
           order: 1
@@ -1885,13 +1915,14 @@ function Dashboard() {
         {
           label: 'Saídas do Dia',
           data: saidasPorDia,
-          borderColor: '#ef4444',
+          borderColor: '#f43f5e',
           backgroundColor: 'transparent',
-          tension: 0.4,
-          pointRadius: 3,
-          pointBackgroundColor: '#ef4444',
-          borderWidth: 2,
-          borderDash: [5, 5],
+          tension: 0.35,
+          pointRadius: 2,
+          pointHoverRadius: 4,
+          pointBackgroundColor: '#f43f5e',
+          borderWidth: 1.8,
+          borderDash: [4, 4],
           fill: false,
           order: 2
         }
@@ -1910,24 +1941,29 @@ function Dashboard() {
       legend: {
         display: true,
         position: 'top',
+        align: 'end',
         labels: {
           usePointStyle: true,
-          padding: 15,
-          font: { size: 11, weight: '600' }
+          pointStyle: 'circle',
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 14,
+          color: '#475569',
+          font: { family: "'Inter', sans-serif", size: 11.5, weight: '600' }
         }
       },
       tooltip: {
-        backgroundColor: 'rgba(255, 255, 255, 0.98)',
-        titleColor: '#1e293b',
-        titleFont: { family: "'Outfit', sans-serif", size: 14, weight: '700' },
-        bodyColor: '#475569',
-        bodyFont: { family: "'Inter', sans-serif", size: 13, weight: '500' },
-        borderColor: 'rgba(99, 102, 241, 0.15)',
-        borderWidth: 1.5,
-        padding: 16,
-        boxPadding: 8,
+        backgroundColor: '#0f172a',
+        titleColor: '#f8fafc',
+        titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 13, weight: '700' },
+        bodyColor: '#e2e8f0',
+        bodyFont: { family: "'Inter', sans-serif", size: 12, weight: '500' },
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        borderWidth: 1,
+        padding: 13,
+        boxPadding: 6,
         usePointStyle: true,
-        cornerRadius: 16,
+        cornerRadius: 12,
         displayColors: false,
         callbacks: {
           title: function(context) {
@@ -1940,7 +1976,7 @@ function Dashboard() {
               'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
             ];
             const nomeMes = mesesNomes[parseInt(mes, 10) - 1] || mes;
-            return `📅 Dia ${dia} de ${nomeMes}`;
+            return `Dia ${dia} de ${nomeMes}`;
           },
           label: function(context) {
             if (context.datasetIndex !== 0) return null;
@@ -1954,9 +1990,9 @@ function Dashboard() {
             const format = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v || 0);
 
             return [
-              `💼 Saldo Acumulado: ${format(cumulative)}`,
-              `🟢 Entradas do Dia: ${format(entries)}`,
-              `🔴 Saídas do Dia: ${format(exits)}`
+              `Saldo acumulado: ${format(cumulative)}`,
+              `Entradas do dia: ${format(entries)}`,
+              `Saídas do dia: ${format(exits)}`
             ];
           }
         }
@@ -1964,11 +2000,19 @@ function Dashboard() {
     },
     scales: {
       x: {
-        grid: { display: false }
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: '#64748b',
+          font: { family: "'Inter', sans-serif", size: 11, weight: '500' }
+        }
       },
       y: {
-        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+        border: { display: false },
+        grid: { color: 'rgba(15, 23, 42, 0.05)' },
         ticks: {
+          color: '#94a3b8',
+          font: { family: "'Inter', sans-serif", size: 11, weight: '500' },
           callback: value => 'R$ ' + value.toLocaleString('pt-BR')
         }
       }
@@ -1981,18 +2025,21 @@ function Dashboard() {
       <div className="dashboard-content">
         <div className="dashboard-welcome">
           <div className="welcome-text">
-            <h2>Olá, {user.nome}! 👋</h2>
-            <p>Aqui está o resumo da sua vida financeira hoje.</p>
+            <h2>Olá, {user.nome}</h2>
+            <p>Acompanhe seu patrimônio, fluxo mensal e metas em tempo real.</p>
           </div>
           <div className="quick-actions-btns">
-            <button className="btn-quick btn-secondary-action" onClick={() => setShowModalProjetivas(true)} style={{ backgroundColor: '#8b5cf6', color: 'white' }}>
-              <span>+</span> Gerenciar Entradas Projetivas
+            <button className="btn-quick btn-secondary-action" onClick={() => setShowModalProjetivas(true)}>
+              <Calendar size={16} strokeWidth={2.1} />
+              <span>Entradas Projetivas</span>
             </button>
-            <button className="btn-quick btn-import-action" onClick={() => setShowImportModal(true)} style={{ backgroundColor: '#a855f7', color: 'white' }}>
-              <span>🤖</span> Importar Fatura (IA)
+            <button className="btn-quick btn-import-action" onClick={() => setShowImportModal(true)}>
+              <FileUp size={16} strokeWidth={2.1} />
+              <span>Importar Fatura (IA)</span>
             </button>
-            <button className="btn-quick btn-primary-action" onClick={() => { setQuickAddType(null); setFormData({...formData, tipo: 'saida', categoria_id: '', subcategoria_id: '', conta_destino_id: ''}); setShowModal(true); }}>
-              <span>+</span> Adicionar Lançamento
+            <button className="btn-quick btn-primary-action" onClick={() => { setQuickAddType(null); setEditingLancamento(null); setFormData({...formData, tipo: 'saida', categoria_id: '', subcategoria_id: '', conta_destino_id: ''}); setShowModal(true); }}>
+              <Plus size={17} strokeWidth={2.4} />
+              <span>Novo Lançamento</span>
             </button>
           </div>
         </div>
@@ -2008,14 +2055,15 @@ function Dashboard() {
               <div className="saldo-total-header">
                 <div className="saldo-label-group">
                   <span className="saldo-total-label">Patrimônio Total</span>
-                  <span className="saldo-total-subtitle">Soma de todas as suas contas</span>
+                  <span className="saldo-total-subtitle">Consolidado de todas as contas ativas</span>
                 </div>
                 <button 
                   className="btn-toggle-valores-card"
                   onClick={() => setMostrarValores(!mostrarValores)}
                   title={mostrarValores ? 'Ocultar valores' : 'Mostrar valores'}
+                  aria-label={mostrarValores ? 'Ocultar valores' : 'Mostrar valores'}
                 >
-                  {mostrarValores ? '👁️' : '🙈'}
+                  {mostrarValores ? <Eye size={19} strokeWidth={2} /> : <EyeOff size={19} strokeWidth={2} />}
                 </button>
               </div>
               {mostrarValores ? (
@@ -2066,11 +2114,21 @@ function Dashboard() {
               return (
                 <div key={tipo} className="contas-group">
                   <h3 className="group-title">
-                    {tipo === 'Cartão de Crédito' ? '💳 Cartões de Crédito' : 
-                     tipo === 'Conta Corrente' ? '🏦 Contas Correntes' : 
-                     tipo === 'Conta Poupança' ? '💰 Poupança' : 
-                     tipo === 'Conta Investimento' ? '📈 Investimentos' : 
-                     tipo === 'Dinheiro' ? '💵 Dinheiro' : tipo}
+                    <span className="group-title-icon">
+                      {tipo === 'Cartão de Crédito' ? <CreditCard size={15} strokeWidth={2.1} /> :
+                       tipo === 'Conta Corrente' ? <Landmark size={15} strokeWidth={2.1} /> :
+                       tipo === 'Conta Poupança' ? <PiggyBank size={15} strokeWidth={2.1} /> :
+                       tipo === 'Conta Investimento' ? <TrendingUp size={15} strokeWidth={2.1} /> :
+                       tipo === 'Dinheiro' ? <Banknote size={15} strokeWidth={2.1} /> :
+                       <Wallet size={15} strokeWidth={2.1} />}
+                    </span>
+                    <span>
+                      {tipo === 'Cartão de Crédito' ? 'Cartões de Crédito' : 
+                       tipo === 'Conta Corrente' ? 'Contas Correntes' : 
+                       tipo === 'Conta Poupança' ? 'Poupança' : 
+                       tipo === 'Conta Investimento' ? 'Investimentos' : 
+                       tipo === 'Dinheiro' ? 'Dinheiro' : tipo}
+                    </span>
                   </h3>
                   <div className="contas-grid">
                     {contasOrdenadas.map(conta => {
@@ -2178,7 +2236,7 @@ function Dashboard() {
                                     setContaInvestimentoModal(conta);
                                   }}
                                 >
-                                  📈 Ativos / B3
+                                  <TrendingUp size={13} strokeWidth={2.2} /> Ativos / B3
                                 </button>
                               </div>
                             );
@@ -2206,9 +2264,12 @@ function Dashboard() {
                     </button>
                   </div>
                 )}
-                <div style={{ height: '380px', width: '100%' }}>
-                  <Bar data={processChartData()} options={chartOptions} />
-                </div>
+                    <div className="chart-header-compact">
+                      <h4>Balanço Mensal — Entradas x Saídas</h4>
+                    </div>
+                    <div style={{ height: '360px', width: '100%' }}>
+                      <Bar data={processChartData()} options={chartOptions} />
+                    </div>
               </div>
             </div>
 
@@ -2232,7 +2293,7 @@ function Dashboard() {
                       className={`btn-saldo-anterior ${usarSaldoAnterior ? 'active' : ''}`}
                       onClick={() => setUsarSaldoAnterior(!usarSaldoAnterior)}
                     >
-                      {usarSaldoAnterior ? '💰 Com Saldo Anterior' : '⚪ Sem Saldo Anterior'}
+                      {usarSaldoAnterior ? 'Com Saldo Anterior' : 'Sem Saldo Anterior'}
                     </button>
                   </div>
                 </div>
@@ -2365,7 +2426,10 @@ function Dashboard() {
                       </div>
                       <div className="total-card total-atraso">
                         <div className="card-label">
-                          <span>⚠️ Em Atraso</span>
+                          <span className="card-label-with-icon">
+                            <AlertTriangle size={14} strokeWidth={2.2} />
+                            Em Atraso
+                          </span>
                           <div className="tooltip-container">
                             <span className="tooltip-icon">ⓘ</span>
                             <span className="tooltip-text">Quantidade e valor total de despesas (saídas) vencidas que ainda não foram pagas.</span>
@@ -2393,13 +2457,13 @@ function Dashboard() {
                               className="poupanca-progress-fill" 
                               style={{ 
                                 width: `${Math.max(0, Math.min(100, calcularTaxaPoupanca()))}%`,
-                                backgroundColor: calcularTaxaPoupanca() >= 20 ? '#10b981' : calcularTaxaPoupanca() >= 0 ? '#f59e0b' : '#ef4444'
+                                backgroundColor: calcularTaxaPoupanca() >= 20 ? '#10b981' : calcularTaxaPoupanca() >= 0 ? '#f59e0b' : '#f43f5e'
                               }}
                             ></div>
                           </div>
                           <span className="poupanca-help-text">
-                            {calcularTaxaPoupanca() >= 20 ? 'Excelente poupança! 🏆' : 
-                             calcularTaxaPoupanca() >= 0 ? 'Bom, tente poupar 20%.' : 'Alerta: Déficit mensal! ⚠️'}
+                            {calcularTaxaPoupanca() >= 20 ? 'Excelente taxa de poupança' : 
+                             calcularTaxaPoupanca() >= 0 ? 'Bom ritmo — meta ideal: 20%' : 'Atenção: déficit no período'}
                           </span>
                         </div>
                       </div>
@@ -2409,7 +2473,10 @@ function Dashboard() {
 
                 {/* Barras horizontais por categoria e subcategoria */}
                 <div className="category-bars-section">
-                  <h3>📊 Valores por Categoria</h3>
+                  <h3 className="section-heading-with-icon">
+                    <BarChart3 size={18} strokeWidth={2.1} />
+                    <span>Valores por Categoria</span>
+                  </h3>
 
                   {calcularValoresPorCategoria().length > 0 && (() => {
                     const { totalGasto, somaMetaCategorias, somaMetaSubcategorias, economiaCategorias, economiaSubcategorias } = calcularResumoMetas();
@@ -2417,7 +2484,7 @@ function Dashboard() {
                       <div className="metas-summary-grid">
                         <div className="meta-summary-card total-gasto">
                           <div className="card-header">
-                            <span className="card-emoji">💰</span>
+                            <span className="meta-icon-badge indigo"><Wallet size={15} strokeWidth={2.1} /></span>
                             <span className="card-title">Total Gasto (Filtro)</span>
                           </div>
                           <div className="card-body">
@@ -2431,7 +2498,7 @@ function Dashboard() {
                         {somaMetaCategorias > 0 && (
                           <div className="meta-summary-card category-metas">
                             <div className="card-header">
-                              <span className="card-emoji">🎯</span>
+                              <span className="meta-icon-badge violet"><Target size={15} strokeWidth={2.1} /></span>
                               <span className="card-title">Meta de Categorias</span>
                             </div>
                             <div className="card-body">
@@ -2452,7 +2519,7 @@ function Dashboard() {
                         {somaMetaSubcategorias > 0 && (
                           <div className="meta-summary-card subcategory-metas">
                             <div className="card-header">
-                              <span className="card-emoji">🧩</span>
+                              <span className="meta-icon-badge sky"><Layers size={15} strokeWidth={2.1} /></span>
                               <span className="card-title">Meta de Subcategorias</span>
                             </div>
                             <div className="card-body">
@@ -2613,8 +2680,8 @@ function Dashboard() {
                 className={`btn-toggle-filters ${showFilters ? 'active' : ''}`}
                 onClick={toggleFilters}
               >
-                <span className="filter-icon">🔍</span>
-                {showFilters ? 'Ocultar Filtros' : 'Filtrar'}
+                <SlidersHorizontal size={15} strokeWidth={2.1} />
+                <span>{showFilters ? 'Ocultar Filtros' : 'Filtrar'}</span>
               </button>
             </div>
           </div>
@@ -2631,7 +2698,7 @@ function Dashboard() {
                       onClick={() => setShowMonthPicker(!showMonthPicker)}
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="calendar-emoji">📅</span> {getFilterMesLabel()}
+                        <Calendar size={15} strokeWidth={2} /> {getFilterMesLabel()}
                       </span>
                       <span className="dropdown-arrow">▼</span>
                     </button>
@@ -2739,14 +2806,16 @@ function Dashboard() {
                   className={`btn-filter-atraso ${filterAtraso ? 'active' : ''}`}
                   onClick={() => setFilterAtraso(!filterAtraso)}
                 >
-                  {filterAtraso ? '⚠️ Exibindo em atraso' : '⚠️ Mostrar em atraso'}
+                  <AlertTriangle size={14} strokeWidth={2.1} />
+                  <span>{filterAtraso ? 'Exibindo em atraso' : 'Mostrar em atraso'}</span>
                 </button>
 
                 <button 
                   onClick={handleLimparFiltros}
                   className="btn-limpar-filtros"
                 >
-                  ✕ Limpar filtros
+                  <X size={14} strokeWidth={2.2} />
+                  <span>Limpar filtros</span>
                 </button>
               </div>
             </div>
@@ -2759,7 +2828,7 @@ function Dashboard() {
               <div className="lancamentos-export-bar">
                 <div className="export-bar-left">
                   <span className="export-bar-badge">
-                    <span>📊</span> {filtrados.length} {filtrados.length === 1 ? 'registro' : 'registros'}
+                    <BarChart3 size={13} strokeWidth={2.2} /> {filtrados.length} {filtrados.length === 1 ? 'registro' : 'registros'}
                   </span>
                   <span className="export-bar-label">
                     {filterMes !== 'TODOS' ? `Filtro: ${getFilterMesLabel()}` : 'Todos os meses'}
@@ -2775,7 +2844,8 @@ function Dashboard() {
                     onClick={handleQuickCopyAI}
                     title="Copiar prompt com dados formatados para enviar ao ChatGPT, Claude ou Gemini"
                   >
-                    <span>📋</span> Copiar p/ IA
+                    <Copy size={14} strokeWidth={2.1} />
+                    <span>Copiar p/ IA</span>
                   </button>
 
                   <button 
@@ -2784,7 +2854,8 @@ function Dashboard() {
                     onClick={handleQuickDownloadCSV}
                     title="Baixar planilha CSV compatível com Excel"
                   >
-                    <span>📥</span> Baixar CSV
+                    <Download size={14} strokeWidth={2.1} />
+                    <span>Baixar CSV</span>
                   </button>
 
                   <button 
@@ -2793,7 +2864,8 @@ function Dashboard() {
                     onClick={() => setShowExportModal(true)}
                     title="Abrir opções e visualizador de exportação para IA"
                   >
-                    <span>🤖</span> Exportar Dados p/ IA
+                    <Sparkles size={14} strokeWidth={2.1} />
+                    <span>Exportar p/ IA</span>
                   </button>
                 </div>
               </div>
@@ -2992,9 +3064,14 @@ function Dashboard() {
               return (
                 <div ref={healthCardRef} className={`health-score-card ${highlightHealthCard ? 'health-card-highlight' : ''}`}>
                   <div className="health-score-header">
-                    <h4>Saúde Financeira</h4>
+                    <div className="health-score-title-group">
+                      <span className="health-ai-badge-dot"><Sparkles size={14} strokeWidth={2.2} /></span>
+                      <h4>Saúde Financeira</h4>
+                    </div>
                     {!isProUser ? (
-                      <span className="health-status-pill pro-tag">💎 PRO</span>
+                      <span className="health-status-pill pro-tag">
+                        <Crown size={11} strokeWidth={2.3} /> PRO
+                      </span>
                     ) : (
                       <span className={`health-status-pill ${scoreData.status}`}>
                         {scoreData.status.toUpperCase()}
@@ -3035,12 +3112,20 @@ function Dashboard() {
                           onClick={handleAnalisarSaudeComIA}
                           disabled={loadingIaInsights}
                         >
-                          <span>{loadingIaInsights ? '⏳' : iaInsights ? '🔄' : '✨'}</span>
-                          {loadingIaInsights
-                            ? 'Analisando...'
-                            : iaInsights
-                            ? 'Atualizar dicas IA'
-                            : 'Analisar com IA'}
+                          {loadingIaInsights ? (
+                            <Loader2 size={15} className="spin-icon" />
+                          ) : iaInsights ? (
+                            <RefreshCw size={14} strokeWidth={2.2} />
+                          ) : (
+                            <Sparkles size={15} strokeWidth={2.2} />
+                          )}
+                          <span>
+                            {loadingIaInsights
+                              ? 'Analisando...'
+                              : iaInsights
+                              ? 'Atualizar dicas'
+                              : 'Analisar com IA'}
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -3048,8 +3133,8 @@ function Dashboard() {
                           onClick={() => handleAbrirChatIAComPergunta()}
                           title="Abrir chat completo com o Consultor Financeiro IA"
                         >
-                          <span>💬</span>
-                          {iaChatMessages.length > 0 ? `Chat (${iaChatMessages.length})` : 'Chat IA'}
+                          <MessageSquare size={14} strokeWidth={2.2} />
+                          <span>{iaChatMessages.length > 0 ? `Chat (${iaChatMessages.length})` : 'Chat IA'}</span>
                         </button>
                       </div>
 
@@ -3058,7 +3143,14 @@ function Dashboard() {
                           {iaInsights.dicas.map((dica, idx) => (
                             <div key={idx} className={`health-ai-tip-item tipo-${dica.tipo || 'oportunidade'}`}>
                               <div className="health-ai-tip-title">
-                                {dica.tipo === 'alerta' ? '⚠️' : dica.tipo === 'positivo' ? '✅' : '💡'} {dica.titulo}
+                                {dica.tipo === 'alerta' ? (
+                                  <AlertTriangle size={13} strokeWidth={2.2} />
+                                ) : dica.tipo === 'positivo' ? (
+                                  <CheckCircle2 size={13} strokeWidth={2.2} />
+                                ) : (
+                                  <Lightbulb size={13} strokeWidth={2.2} />
+                                )}
+                                <span>{dica.titulo}</span>
                               </div>
                               <p className="health-ai-tip-text">{dica.texto}</p>
                             </div>
@@ -3080,15 +3172,16 @@ function Dashboard() {
                           className="health-ai-quick-input"
                           value={iaQuickInput}
                           onChange={(e) => setIaQuickInput(e.target.value)}
-                          placeholder="Pergunte à IA sobre suas finanças..."
+                          placeholder="Pergunte ou peça um lançamento à IA..."
                         />
                         <button
                           type="submit"
                           className="health-ai-quick-send"
                           disabled={!iaQuickInput.trim()}
                           title="Enviar pergunta para a IA"
+                          aria-label="Enviar pergunta para a IA"
                         >
-                          ➤
+                          <Send size={14} strokeWidth={2.2} />
                         </button>
                       </form>
 
@@ -3112,11 +3205,11 @@ function Dashboard() {
 
                   {!isProUser && (
                     <div className="health-score-lock-overlay">
-                      <div className="lock-icon">💎</div>
+                      <div className="lock-icon"><Crown size={28} strokeWidth={2} /></div>
                       <h5>Diagnóstico Bloqueado</h5>
                       <p>Ative o plano PRO para ter acesso ao score e orientações da sua saúde financeira.</p>
                       <button className="btn-upgrade-score" onClick={handleUpgradeClick}>
-                        <span>✨</span> Seja PRO Agora
+                        <Sparkles size={15} strokeWidth={2.2} /> Seja PRO Agora
                       </button>
                     </div>
                   )}

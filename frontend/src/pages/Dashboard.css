@@ -4216,6 +4216,906 @@
 
 /* Destaque suave ao rolar até o card Saúde Financeira / IA */
 .health-score-card.health-card-highlight {
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.35), 0 16px 32px -8px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25), 0 16px 32px -8px rgba(79, 70, 229, 0.2);
   transition: box-shadow 0.3s ease;
+}
+
+/* ==========================================================================
+   CLEAN FINTECH — FASE 2 (Dashboard, Cards, Gráficos, Extrato & Consultor IA)
+   ========================================================================== */
+
+@keyframes spinIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin-icon {
+  animation: spinIcon 0.9s linear infinite;
+}
+
+/* Container & Layout */
+.dashboard-content {
+  max-width: 1420px;
+  padding: 26px 32px 48px;
+  gap: 22px;
+}
+
+/* Cabeçalho de Boas-Vindas & Ações Rápidas */
+.dashboard-welcome {
+  padding: 0;
+  gap: 16px;
+}
+
+.welcome-text h2 {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  letter-spacing: -0.03em;
+  margin-bottom: 3px;
+}
+
+.welcome-text p {
+  color: var(--text-muted, #64748b);
+  font-size: 0.875rem;
+}
+
+.quick-actions-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+
+.btn-quick span {
+  font-size: inherit;
+  line-height: 1.2;
+}
+
+.btn-quick.btn-secondary-action,
+.btn-quick.btn-import-action {
+  background: var(--surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.btn-quick.btn-secondary-action:hover,
+.btn-quick.btn-import-action:hover {
+  background: var(--surface-subtle, #f8fafc);
+  border-color: var(--border-strong, #cbd5e1);
+  color: var(--primary-color, #4f46e5);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-quick.btn-import-action svg {
+  color: var(--primary-color, #4f46e5);
+}
+
+.btn-quick.btn-primary-action {
+  background: var(--primary-color, #4f46e5);
+  color: #ffffff;
+  border: 1px solid transparent;
+  padding: 9px 18px;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 12px -2px var(--primary-glow, rgba(79, 70, 229, 0.35));
+}
+
+.btn-quick.btn-primary-action:hover {
+  background: var(--primary-hover, #4338ca);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -4px var(--primary-glow, rgba(79, 70, 229, 0.45));
+}
+
+/* Hero Card: Patrimônio Total */
+.saldo-total-card {
+  background: linear-gradient(135deg, #0b1220 0%, #162036 55%, #1e1b4b 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 20px;
+  padding: 26px 28px;
+  box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.32);
+}
+
+.saldo-total-card::before {
+  top: -45%;
+  right: -12%;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.24) 0%, transparent 70%);
+}
+
+.saldo-total-header {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.saldo-total-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(226, 232, 240, 0.82);
+  opacity: 1;
+}
+
+.saldo-total-subtitle {
+  font-size: 0.8rem;
+  color: rgba(148, 163, 184, 0.9);
+  opacity: 1;
+}
+
+.btn-toggle-valores-card {
+  position: static;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.btn-toggle-valores-card:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  transform: none;
+}
+
+.saldo-total-valor,
+.saldo-total-valor-oculto {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 20px;
+  color: #ffffff;
+}
+
+.saldo-total-valor.negativo {
+  color: #fda4af;
+}
+
+.saldo-por-tipo {
+  gap: 10px;
+}
+
+.tipo-item {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 11px 14px;
+  min-width: 132px;
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+}
+
+.tipo-item:hover {
+  background: rgba(255, 255, 255, 0.11);
+  transform: translateY(-2px);
+}
+
+.tipo-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  margin-bottom: 0;
+  border-radius: 6px;
+}
+
+.tipo-valor {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+
+.tipo-valor.positivo {
+  color: #6ee7b7;
+}
+
+.tipo-valor.negativo {
+  color: #fda4af;
+}
+
+/* Grupos e Cards de Contas / Cartões */
+.contas-grouped-container {
+  gap: 24px;
+}
+
+.contas-group {
+  gap: 12px;
+}
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary, #475569);
+  padding-left: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.group-title-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--primary-soft, #eef2ff);
+  color: var(--primary-color, #4f46e5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contas-grid {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.conta-card {
+  background: var(--surface, #ffffff);
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.conta-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong, #cbd5e1);
+}
+
+.conta-card.selected {
+  border-color: var(--primary-color, #4f46e5) !important;
+  background: var(--primary-soft, #eef2ff);
+  box-shadow: 0 0 0 2px var(--primary-glow, rgba(79, 70, 229, 0.2));
+  transform: translateY(-2px);
+}
+
+.conta-header h4 {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-main, #0f172a);
+}
+
+.conta-tipo-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+}
+
+.conta-saldo .valor,
+.cc-detail-valor {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.conta-saldo .valor.positivo {
+  color: var(--success-color, #059669);
+}
+
+.conta-saldo .valor.negativo {
+  color: var(--danger-color, #e11d48);
+}
+
+.btn-conta-inv-gerenciar {
+  border-radius: 8px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+
+/* Containers de Gráficos */
+.charts-container {
+  gap: 20px;
+}
+
+.chart-container {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-xs);
+}
+
+.chart-header-compact h4 {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  letter-spacing: -0.02em;
+}
+
+.chart-center-info .center-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted, #64748b);
+}
+
+.chart-center-info .center-value {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+}
+
+.legend-item {
+  border-radius: 10px;
+  background: var(--surface-subtle, #f8fafc);
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.legend-item:hover {
+  background: #ffffff;
+  border-color: var(--border-subtle, #e2e8f0);
+}
+
+.val-moeda,
+.val-percent {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards de Totais (KPIs) — Clean Fintech sem borda grossa */
+.totals-cards {
+  gap: 14px;
+}
+
+.total-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-left-width: 3px !important;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.total-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.total-card.total-entradas {
+  border-left-color: #10b981 !important;
+}
+
+.total-card.total-saidas {
+  border-left-color: #f43f5e !important;
+}
+
+.total-card.total-atraso {
+  border-left-color: #f59e0b !important;
+}
+
+.total-card.total-poupanca {
+  border-left-color: var(--primary-color, #4f46e5) !important;
+}
+
+.total-card .card-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #64748b);
+}
+
+.card-label-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #d97706;
+}
+
+.total-card .card-value {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.total-card.total-entradas .card-value {
+  color: #059669;
+}
+
+.total-card.total-saidas .card-value {
+  color: #e11d48;
+}
+
+.total-card.total-atraso .card-value {
+  color: #d97706;
+}
+
+/* Seção de Categorias & Metas */
+.category-bars-section {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-xs);
+}
+
+.section-heading-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  letter-spacing: -0.02em;
+}
+
+.section-heading-with-icon svg {
+  color: var(--primary-color, #4f46e5);
+}
+
+.meta-summary-card {
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-left-width: 3px !important;
+  border-radius: 14px;
+  padding: 15px 18px;
+  box-shadow: none;
+  background: var(--surface-subtle, #f8fafc) !important;
+}
+
+.meta-summary-card:hover {
+  transform: translateY(-2px);
+  background: #ffffff !important;
+  box-shadow: var(--shadow-sm);
+}
+
+.meta-icon-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.meta-icon-badge.indigo {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.meta-icon-badge.violet {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.meta-icon-badge.sky {
+  background: #f0f9ff;
+  color: #0284c7;
+}
+
+.meta-summary-card .card-amount {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.bar-container {
+  height: 8px;
+  border-radius: 999px;
+  background: #eef2f6;
+}
+
+.bar-container.subcategory-container {
+  height: 6px;
+}
+
+/* Seção de Lançamentos (Extrato) */
+.lancamentos-section {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-xs);
+}
+
+.lancamentos-header h3 {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-main, #0f172a);
+}
+
+.btn-toggle-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface, #ffffff);
+  color: var(--text-secondary, #475569);
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-toggle-filters:hover,
+.btn-toggle-filters.active {
+  background: var(--primary-soft, #eef2ff);
+  border-color: var(--primary-color, #4f46e5);
+  color: var(--primary-color, #4f46e5);
+}
+
+.lancamentos-export-bar {
+  background: var(--surface-subtle, #f8fafc);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.export-bar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  color: var(--text-main, #0f172a);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.btn-export-quick-copy,
+.btn-export-csv-quick,
+.btn-export-ai-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  transition: all 0.16s ease;
+}
+
+.btn-export-quick-copy,
+.btn-export-csv-quick {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  color: var(--text-main, #0f172a);
+}
+
+.btn-export-quick-copy:hover,
+.btn-export-csv-quick:hover {
+  border-color: var(--border-strong, #cbd5e1);
+  background: var(--surface-hover, #f1f5f9);
+  color: var(--primary-color, #4f46e5);
+}
+
+.btn-export-ai-primary {
+  background: var(--primary-color, #4f46e5);
+  border: 1px solid transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 10px -2px var(--primary-glow, rgba(79, 70, 229, 0.32));
+}
+
+.btn-export-ai-primary:hover {
+  background: var(--primary-hover, #4338ca);
+  transform: translateY(-1px);
+}
+
+.day-header {
+  background: var(--surface-subtle, #f8fafc);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 12px;
+}
+
+.lancamento-item {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lancamento-item:hover {
+  border-color: var(--border-strong, #cbd5e1);
+  background: #fcfdff;
+  transform: none;
+}
+
+.item-valor {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-filter-atraso,
+.btn-limpar-filtros {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Sidebar Direita: Saúde Financeira + Consultor IA + Calendário */
+.health-score-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+}
+
+.health-score-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.health-score-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.health-ai-badge-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--primary-soft, #eef2ff);
+  color: var(--primary-color, #4f46e5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.health-score-header h4 {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  letter-spacing: -0.015em;
+}
+
+.health-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+.btn-health-ai-analyze {
+  background: var(--primary-color, #4f46e5);
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 4px 10px -2px var(--primary-glow, rgba(79, 70, 229, 0.35));
+}
+
+.btn-health-ai-analyze:hover:not(:disabled) {
+  background: var(--primary-hover, #4338ca);
+  transform: translateY(-1px);
+}
+
+.btn-health-ai-chat {
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface-subtle, #f8fafc);
+  color: var(--text-main, #0f172a);
+  font-weight: 600;
+}
+
+.btn-health-ai-chat:hover {
+  background: var(--primary-soft, #eef2ff);
+  border-color: var(--primary-color, #4f46e5);
+  color: var(--primary-color, #4f46e5);
+}
+
+.health-ai-tip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.health-ai-quick-input {
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface-subtle, #f8fafc);
+}
+
+.health-ai-quick-send {
+  background: var(--primary-color, #4f46e5);
+}
+
+.health-ai-quick-send:hover:not(:disabled) {
+  background: var(--primary-hover, #4338ca);
+}
+
+.health-score-lock-overlay .lock-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--primary-soft, #eef2ff);
+  color: var(--primary-color, #4f46e5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.calendar-widget {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+}
+
+.calendar-widget:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.calendar-day.hoje {
+  background: var(--primary-soft, #eef2ff);
+  color: var(--primary-color, #4f46e5);
+  border-color: rgba(79, 70, 229, 0.28);
+}
+
+.calendar-day.selected {
+  background: var(--primary-color, #4f46e5) !important;
+  border-color: var(--primary-color, #4f46e5);
+}
+
+/* Desktop largo: sidebar direita um pouco mais confortável para o Consultor IA */
+@media (min-width: 1200px) {
+  .dashboard-main-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+/* Mobile Clean Fintech — acima da dobra limpo e compacto */
+@media (max-width: 768px) {
+  .dashboard-content {
+    padding: 4px 0 18px !important;
+    gap: 14px !important;
+  }
+
+  .dashboard-welcome {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    text-align: left !important;
+    gap: 12px !important;
+  }
+
+  .welcome-text h2 {
+    font-size: 1.25rem;
+  }
+
+  .welcome-text p {
+    font-size: 0.82rem;
+  }
+
+  /* No mobile o '+' principal já está na Bottom Nav; colocamos Projetivas e Importar IA lado a lado */
+  .quick-actions-btns {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .quick-actions-btns .btn-primary-action {
+    grid-column: span 2;
+  }
+
+  .btn-quick {
+    padding: 10px 12px !important;
+    font-size: 0.8rem !important;
+    width: 100% !important;
+    white-space: nowrap;
+  }
+
+  .saldo-total-card {
+    padding: 20px 18px !important;
+    border-radius: 18px !important;
+    align-items: stretch !important;
+    text-align: left !important;
+  }
+
+  .saldo-total-header {
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    margin-bottom: 10px !important;
+  }
+
+  .saldo-label-group {
+    align-items: flex-start !important;
+    width: auto !important;
+  }
+
+  .btn-toggle-valores-card {
+    position: static !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .saldo-total-valor,
+  .saldo-total-valor-oculto {
+    font-size: 1.95rem !important;
+    margin-bottom: 16px !important;
+    text-align: left !important;
+  }
+
+  .saldo-por-tipo {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .tipo-item {
+    min-width: 0 !important;
+    width: 100% !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding: 10px 12px !important;
+  }
+
+  .tipo-item:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
+  .category-bars-section,
+  .lancamentos-section,
+  .health-score-card,
+  .calendar-widget {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+  }
+
+  .dashboard-container .item-actions {
+    grid-column: span 2 !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 8px;
+    margin-top: 6px;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 8px;
+  }
 }

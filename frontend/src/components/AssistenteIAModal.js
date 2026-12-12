@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Sparkles,
+  Trash2,
+  X,
+  Mic,
+  Square,
+  Send,
+  MessageSquare
+} from 'lucide-react';
+import {
   sendChatIA,
   clearHistoricoChatIA,
   createLancamento,
@@ -433,11 +442,13 @@ function AssistenteIAModal({
         {/* Header fixo */}
         <div className="ia-chat-header">
           <div className="ia-chat-title-group">
-            <div className="ia-chat-avatar">🤖</div>
+            <div className="ia-chat-avatar">
+              <Sparkles size={20} strokeWidth={2.2} />
+            </div>
             <div>
               <h3>Consultor Financeiro IA</h3>
               <p className="ia-chat-context-badge">
-                Base real: <strong>{mesLabel}</strong> + últimos 3 meses • Pergunte ou peça para lançar por texto/voz
+                Base real: <strong>{mesLabel}</strong> + últimos 3 meses • Texto ou voz
               </p>
             </div>
           </div>
@@ -450,10 +461,13 @@ function AssistenteIAModal({
                 disabled={clearing || sending}
                 title="Limpar conversa"
               >
-                {clearing ? '...' : '🗑️ Limpar'}
+                <Trash2 size={14} strokeWidth={2.1} />
+                <span>{clearing ? '...' : 'Limpar'}</span>
               </button>
             )}
-            <button type="button" className="ia-chat-close-btn" onClick={onClose} title="Fechar">✕</button>
+            <button type="button" className="ia-chat-close-btn" onClick={onClose} title="Fechar" aria-label="Fechar">
+              <X size={17} strokeWidth={2.2} />
+            </button>
           </div>
         </div>
 
@@ -461,10 +475,12 @@ function AssistenteIAModal({
         <div className="ia-chat-messages">
           {messages.length === 0 ? (
             <div className="ia-chat-welcome">
-              <div className="ia-chat-welcome-icon">✨</div>
-              <h4>Consulte suas finanças ou lance falando!</h4>
+              <div className="ia-chat-welcome-icon">
+                <Sparkles size={24} strokeWidth={2.1} />
+              </div>
+              <h4>Consulte suas finanças ou lance falando</h4>
               <p>
-                Você pode tirar dúvidas sobre seus gastos, faturas e carteira B3 — ou mandar comandos como <strong>"Gastei 85 reais no mercado no Nubank"</strong>, <strong>"Marque a conta de luz como paga"</strong> ou <strong>"Comprei 10 PETR4 a 41 reais na XP"</strong>.
+                Tire dúvidas sobre gastos, faturas e carteira B3 — ou mande comandos como <strong>"Gastei 85 reais no mercado no Nubank"</strong>, <strong>"Marque a conta de luz como paga"</strong> ou <strong>"Comprei 10 PETR4 a 41 reais na XP"</strong>.
               </p>
               <div className="ia-chat-welcome-chips">
                 {listaSugestoes.map((sug, idx) => (
@@ -475,7 +491,8 @@ function AssistenteIAModal({
                     onClick={() => enviarPergunta(sug)}
                     disabled={sending}
                   >
-                    💬 {sug}
+                    <MessageSquare size={14} strokeWidth={2} />
+                    <span>{sug}</span>
                   </button>
                 ))}
               </div>
@@ -484,7 +501,7 @@ function AssistenteIAModal({
             <>
               {messages.map((msg, msgIdx) => (
                 <div key={msgIdx} className={`ia-chat-row ${msg.role}`}>
-                  {msg.role === 'assistant' && <div className="ia-bubble-icon">🤖</div>}
+                  {msg.role === 'assistant' && <div className="ia-bubble-icon"><Sparkles size={15} strokeWidth={2.2} /></div>}
                   <div className={`ia-chat-bubble ${msg.role} ${msg.isError ? 'error' : ''}`}>
                     <div className="ia-bubble-content">
                       {msg.role === 'assistant' ? renderMensagemFormatada(msg.content) : msg.content}
@@ -752,7 +769,7 @@ function AssistenteIAModal({
 
               {sending && (
                 <div className="ia-chat-row assistant">
-                  <div className="ia-bubble-icon">🤖</div>
+                  <div className="ia-bubble-icon"><Sparkles size={15} strokeWidth={2.2} /></div>
                   <div className="ia-chat-bubble assistant typing">
                     <span className="ia-typing-dots">
                       <span></span><span></span><span></span>
@@ -783,7 +800,7 @@ function AssistenteIAModal({
           </div>
         )}
 
-        {/* Composer fixo no rodapé com botão de Microfone (🎙️) */}
+        {/* Composer fixo no rodapé com botão de Microfone */}
         <form
           className="ia-chat-composer"
           onSubmit={(e) => {
@@ -799,7 +816,7 @@ function AssistenteIAModal({
             title={isListening ? 'Parar gravação' : 'Falar comando ou pergunta (pt-BR)'}
             aria-label={isListening ? 'Parar gravação' : 'Falar comando por voz'}
           >
-            {isListening ? '⏹️' : '🎙️'}
+            {isListening ? <Square size={16} strokeWidth={2.4} /> : <Mic size={18} strokeWidth={2.1} />}
           </button>
           <textarea
             ref={inputRef}
@@ -816,7 +833,8 @@ function AssistenteIAModal({
             className="ia-chat-send-btn"
             disabled={sending || !inputText.trim()}
           >
-            {sending ? '...' : 'Enviar ➤'}
+            <span>{sending ? '...' : 'Enviar'}</span>
+            {!sending && <Send size={15} strokeWidth={2.2} />}
           </button>
         </form>
       </div>
