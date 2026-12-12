@@ -277,39 +277,64 @@ textarea:focus-visible {
   margin-top: 32px;
 }
 
-.btn-cancel, .btn-delete-confirm, .btn-save {
-  padding: 12px 24px;
-  border: none;
-  border-radius: 12px;
-  font-weight: 700;
+.btn-cancel, .btn-delete-confirm, .btn-save, .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 1rem;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  font-size: 0.9rem;
+  font-family: inherit;
 }
 
 .btn-cancel {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--surface, #ffffff);
+  color: var(--text-secondary, #475569);
+  border-color: var(--border-subtle, #e2e8f0);
 }
 
 .btn-cancel:hover {
-  background: #e2e8f0;
+  background: var(--surface-subtle, #f8fafc);
+  color: var(--text-main, #0f172a);
+  border-color: var(--border-strong, #cbd5e1);
 }
 
 .btn-delete-confirm {
   background: #ef4444;
-  color: white;
+  color: #ffffff;
 }
 
 .btn-delete-confirm:hover {
   background: #dc2626;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -4px rgba(239, 68, 68, 0.4);
 }
 
-.btn-save {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-  color: white;
+.btn-save,
+.btn-primary {
+  background: var(--primary-color, #4f46e5);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px var(--primary-glow, rgba(79, 70, 229, 0.35));
+}
+
+.btn-save:hover,
+.btn-primary:hover {
+  background: var(--primary-hover, #4338ca);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -4px var(--primary-glow, rgba(79, 70, 229, 0.45));
+}
+
+.btn-save:disabled,
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* Global Toast Notifications */

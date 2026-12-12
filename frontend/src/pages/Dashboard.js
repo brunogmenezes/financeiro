@@ -3441,7 +3441,7 @@ function Dashboard() {
                 />
               </div>
 
-              <div className="form-group">
+              <div className={`form-group ${formData.tipo !== 'transferencia' && formData.tipo !== 'pagamento_fatura' ? 'col-span-2' : ''}`}>
                 <label>
                   {formData.tipo === 'transferencia' ? 'Conta de Origem *' : 
                    formData.tipo === 'pagamento_fatura' ? 'Retirar de qual conta? *' : 'Conta *'}
