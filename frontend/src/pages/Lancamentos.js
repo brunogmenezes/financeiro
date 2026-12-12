@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Trash2, Plus, BarChart3, Copy, Download, Sparkles } from 'lucide-react';
 import { 
   getLancamentos, 
   createLancamento, 
@@ -14,7 +15,6 @@ import {
   checkSubscriptionStatus,
   deleteAllLancamentos
 } from '../services/api';
-import { useRef } from 'react';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
 import {
   saldosContasMarkdown,
@@ -588,9 +588,13 @@ function Lancamentos() {
           <h2>Lançamentos</h2>
           <div className="header-actions">
             <button className="btn-delete-all-outline" onClick={() => setShowDeleteAllModal(true)}>
-              🗑️ Limpar Tudo
+              <Trash2 size={15} strokeWidth={2.1} />
+              <span>Limpar Tudo</span>
             </button>
-            <button className="btn-new" onClick={handleNew}>+ Novo Lançamento</button>
+            <button className="btn-new" onClick={handleNew}>
+              <Plus size={16} strokeWidth={2.4} />
+              <span>Novo Lançamento</span>
+            </button>
           </div>
         </div>
 
@@ -657,7 +661,7 @@ function Lancamentos() {
             <div className="lancamentos-export-bar">
               <div className="export-bar-left">
                 <span className="export-bar-badge">
-                  <span>📊</span> {filtrados.length} {filtrados.length === 1 ? 'registro' : 'registros'}
+                  <BarChart3 size={13} strokeWidth={2.2} /> {filtrados.length} {filtrados.length === 1 ? 'registro' : 'registros'}
                 </span>
                 <span className="export-bar-label">
                   {filterMes !== 'TODOS' ? `Mês: ${filterMes}` : 'Todos os meses'}
@@ -672,7 +676,8 @@ function Lancamentos() {
                   onClick={handleQuickCopyAI}
                   title="Copiar prompt com dados formatados para enviar ao ChatGPT, Claude ou Gemini"
                 >
-                  <span>📋</span> Copiar p/ IA
+                  <Copy size={14} strokeWidth={2.1} />
+                  <span>Copiar p/ IA</span>
                 </button>
 
                 <button 
@@ -681,7 +686,8 @@ function Lancamentos() {
                   onClick={handleQuickDownloadCSV}
                   title="Baixar planilha CSV"
                 >
-                  <span>📥</span> Baixar CSV
+                  <Download size={14} strokeWidth={2.1} />
+                  <span>Baixar CSV</span>
                 </button>
 
                 <button 
@@ -690,7 +696,8 @@ function Lancamentos() {
                   onClick={() => setShowExportModal(true)}
                   title="Abrir opções completas de exportação para IA"
                 >
-                  <span>🤖</span> Exportar Dados p/ IA
+                  <Sparkles size={14} strokeWidth={2.1} />
+                  <span>Exportar p/ IA</span>
                 </button>
               </div>
             </div>

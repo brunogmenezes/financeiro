@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Crown, Clock, CreditCard } from 'lucide-react';
 import { getSubscriptionHistory } from '../services/api';
 import './Assinatura.css';
 
@@ -88,7 +89,7 @@ function Assinatura() {
 
         <div className="subscription-summary">
           <div className="summary-card status-card">
-            <div className="card-icon">💎</div>
+            <div className="card-icon status-icon"><Crown size={24} strokeWidth={2} /></div>
             <div className="card-info">
               <h3>Status da Conta</h3>
               <p className={daysRemaining > 0 ? 'status-active' : 'status-expired'}>
@@ -98,7 +99,7 @@ function Assinatura() {
           </div>
 
           <div className="summary-card days-card">
-            <div className="card-icon">⏳</div>
+            <div className="card-icon days-icon"><Clock size={24} strokeWidth={2} /></div>
             <div className="card-info">
               <h3>Dias Restantes</h3>
               <p className="days-count">{daysRemaining} dias</p>
@@ -109,7 +110,7 @@ function Assinatura() {
           </div>
 
           <div className="summary-card info-card">
-            <div className="card-icon">💳</div>
+            <div className="card-icon price-icon"><CreditCard size={24} strokeWidth={2} /></div>
             <div className="card-info">
               <h3>Valor Mensal</h3>
               <p className="price">R$ {parseFloat(subscriptionPrice).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>

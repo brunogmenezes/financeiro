@@ -1,12 +1,12 @@
-/* Layout Geral */
+/* Layout Geral — Clean Fintech */
 .page-container {
-  padding: 32px;
-  background: #f8fafc;
+  padding: 28px 32px;
+  background: var(--bg-main, #f6f8fb);
   min-height: 100vh;
 }
 
 .content {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
@@ -14,89 +14,92 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 32px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .header h2 {
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: #1e293b;
-  font-family: 'Outfit', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  letter-spacing: -0.03em;
   margin: 0;
 }
 
 .header-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 
 .btn-delete-all-outline {
-  padding: 10px 16px;
-  background: white;
+  padding: 9px 14px;
+  background: var(--surface, #ffffff);
   color: #dc2626;
   border: 1px solid #fecaca;
   border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
+  transition: all 0.16s ease;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-delete-all-outline:hover {
   background: #fef2f2;
-  border-color: #dc2626;
+  border-color: #f87171;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
 }
 
 /* Filtros */
 .filters-section {
   display: flex;
-  gap: 16px;
-  margin-bottom: 32px;
+  gap: 12px;
+  margin-bottom: 20px;
   flex-wrap: wrap;
-  background: white;
-  padding: 24px;
-  border-radius: 20px;
-  border: 1px solid rgba(0,0,0,0.04);
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+  background: var(--surface, #ffffff);
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  box-shadow: var(--shadow-xs);
 }
 
 .filter-select {
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #1e293b;
-  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface-subtle, #f8fafc);
+  color: var(--text-main, #0f172a);
+  font-weight: 500;
   cursor: pointer;
-  min-width: 180px;
-  font-size: 0.95rem;
+  min-width: 170px;
+  font-size: 0.88rem;
   outline: none;
-  transition: all 0.2s;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .filter-select:hover {
-  border-color: #6366f1;
-  background: white;
+  border-color: var(--border-strong, #cbd5e1);
+  background: #ffffff;
 }
 
 .filter-select:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+  border-color: var(--primary-color, #4f46e5);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px var(--primary-glow, rgba(79, 70, 229, 0.15));
 }
 
-/* Área de Lista de Lançamentos (Estilo Dashboard) */
+/* Área de Lista de Lançamentos (Clean Fintech) */
 .lancamentos-main-area {
-  background: white;
-  padding: 32px;
-  border-radius: 28px;
-  border: 1px solid rgba(0,0,0,0.04);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+  background: var(--surface, #ffffff);
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  box-shadow: var(--shadow-xs);
 }
 
 .lancamentos-page-container .lancamentos-list-header {
@@ -223,13 +226,14 @@
 }
 
 .lancamentos-page-container .item-valor {
-  font-family: 'Outfit', sans-serif;
-  font-weight: 800;
-  font-size: 1.15rem;
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1.05rem;
 }
 
-.lancamentos-page-container .valor-positivo { color: #10b981; }
-.lancamentos-page-container .valor-negativo { color: #ef4444; }
+.lancamentos-page-container .valor-positivo { color: var(--success-color, #059669); }
+.lancamentos-page-container .valor-negativo { color: var(--danger-color, #e11d48); }
 
 .lancamentos-page-container .badge-pago {
   display: inline-flex;

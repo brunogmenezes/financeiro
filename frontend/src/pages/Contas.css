@@ -1,45 +1,60 @@
 .page-container {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--bg-main, #f6f8fb);
 }
 
 .content {
-  max-width: 1200px;
-  margin: 40px auto;
-  padding: 0 20px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 32px;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .header h2 {
-  color: #333;
-  font-size: 2em;
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  color: var(--text-main, #0f172a);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0;
 }
 
 .btn-new {
-  padding: 12px 24px;
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-  color: white;
-  border: none;
-  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: var(--primary-color, #4f46e5);
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s;
+  box-shadow: 0 4px 12px -2px var(--primary-glow, rgba(79, 70, 229, 0.35));
+  transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
 }
 
 .btn-new:hover {
-  transform: translateY(-2px);
+  background: var(--primary-hover, #4338ca);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -4px var(--primary-glow, rgba(79, 70, 229, 0.45));
 }
 
 .table-container {
-  background: white;
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  background: var(--surface, #ffffff);
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 
@@ -49,22 +64,23 @@ table {
 }
 
 thead {
-  background: #f8f9fa;
+  background: var(--surface-subtle, #f8fafc);
 }
 
 th, td {
-  padding: 15px;
+  padding: 14px 18px;
   text-align: left;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9rem;
 }
 
 th {
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--text-muted, #64748b);
   text-transform: uppercase;
-  font-size: 0.85rem;
-  letter-spacing: 1px;
-  background: #f8fafc;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  background: var(--surface-subtle, #f8fafc);
 }
 
 th:last-child, td:last-child {
@@ -129,17 +145,18 @@ th:last-child, td:last-child {
 
 .modal-content {
   width: 100%;
-  max-width: 500px;
-  background: white;
-  border-radius: 28px;
+  max-width: 520px;
+  background: var(--surface, #ffffff);
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
   position: relative;
   max-height: 90vh;
   overflow: hidden;
-  animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
   display: flex;
   flex-direction: column;
-  padding: 15px; /* Safe zone */
+  padding: 12px;
 }
 
 @keyframes slideUp {
@@ -240,21 +257,21 @@ th:last-child, td:last-child {
 }
 
 .btn-save {
-  padding: 12px 24px;
-  border-radius: 12px;
+  padding: 10px 20px;
+  border-radius: 10px;
   border: none;
-  background: #6366f1;
-  color: white;
-  font-weight: 700;
+  background: var(--primary-color, #4f46e5);
+  color: #ffffff;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2);
+  transition: all 0.16s ease;
+  box-shadow: 0 4px 10px -2px var(--primary-glow, rgba(79, 70, 229, 0.35));
 }
 
 .btn-save:hover {
-  background: #4f46e5;
+  background: var(--primary-hover, #4338ca);
   transform: translateY(-1px);
-  box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 8px 16px -4px var(--primary-glow, rgba(79, 70, 229, 0.45));
 }
 
 .btn-close-modal {
@@ -283,41 +300,43 @@ th:last-child, td:last-child {
 }
 
 .valor-positivo {
-  color: #28a745;
-  font-weight: 600;
+  color: var(--success-color, #059669);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .valor-negativo {
-  color: #dc3545;
-  font-weight: 600;
+  color: var(--danger-color, #e11d48);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-tipo {
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
   font-weight: 600;
   display: inline-block;
 }
 
 .badge-conta-corrente {
-  background: #e3f2fd;
-  color: #1976d2;
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 
 .badge-conta-poupança {
-  background: #e8f5e9;
-  color: #388e3c;
+  background: #ecfdf5;
+  color: #047857;
 }
 
 .badge-conta-investimento {
-  background: #fff3e0;
-  color: #f57c00;
+  background: #eef2ff;
+  color: #4338ca;
 }
 
 .badge-cartão-de-crédito {
-  background: #fce4ec;
-  color: #c2185b;
+  background: #fff1f2;
+  color: #be123c;
 }
 
 .vencimento-info {

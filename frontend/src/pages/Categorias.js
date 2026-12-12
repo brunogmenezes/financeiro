@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, Target } from 'lucide-react';
 import { 
   getCategorias, 
   createCategoria, 
@@ -230,7 +231,7 @@ function Categorias() {
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container categorias-page">
 
       <div className="content">
         <div className="categorias-layout">
@@ -239,7 +240,10 @@ function Categorias() {
             <div className="header">
               <h2>Categorias</h2>
               {isAdmin && (
-                <button className="btn-new" onClick={handleNew}>+ Nova Categoria</button>
+                <button className="btn-new" onClick={handleNew}>
+                  <Plus size={16} strokeWidth={2.4} />
+                  <span>Nova Categoria</span>
+                </button>
               )}
             </div>
 
@@ -277,18 +281,25 @@ function Categorias() {
                             <button className="btn-edit" onClick={(e) => {
                               e.stopPropagation();
                               handleEdit(categoria);
-                            }} title="Editar Categoria">✏️</button>
+                            }} title="Editar Categoria" aria-label="Editar Categoria">
+                              <Pencil size={15} strokeWidth={2.1} />
+                            </button>
                             <button className="btn-delete" onClick={(e) => {
                               e.stopPropagation();
                               handleDelete(categoria);
-                            }} title="Excluir Categoria">🗑️</button>
+                            }} title="Excluir Categoria" aria-label="Excluir Categoria">
+                              <Trash2 size={15} strokeWidth={2.1} />
+                            </button>
                           </div>
                         ) : (
                           categoria.tipo === 'saida' && (
                             <button className="btn-limit" onClick={(e) => {
                               e.stopPropagation();
                               handleOpenLimitModal('cat', categoria);
-                            }}>🎯 Limite</button>
+                            }}>
+                              <Target size={14} strokeWidth={2.1} />
+                              <span>Limite</span>
+                            </button>
                           )
                         )}
                       </td>
@@ -307,7 +318,10 @@ function Categorias() {
             <div className="header">
               <h2>Subcategorias</h2>
               {selectedCategoria && isAdmin && (
-                <button className="btn-new" onClick={handleNewSub}>+ Nova Subcategoria</button>
+                <button className="btn-new" onClick={handleNewSub}>
+                  <Plus size={16} strokeWidth={2.4} />
+                  <span>Nova Subcategoria</span>
+                </button>
               )}
             </div>
 
@@ -337,12 +351,19 @@ function Categorias() {
                         <td>
                           {isAdmin ? (
                             <div className="action-buttons">
-                              <button className="btn-edit" onClick={() => handleEditSub(sub)} title="Editar Subcategoria">✏️</button>
-                              <button className="btn-delete" onClick={() => handleDeleteSub(sub)} title="Excluir Subcategoria">🗑️</button>
+                              <button className="btn-edit" onClick={() => handleEditSub(sub)} title="Editar Subcategoria" aria-label="Editar Subcategoria">
+                                <Pencil size={15} strokeWidth={2.1} />
+                              </button>
+                              <button className="btn-delete" onClick={() => handleDeleteSub(sub)} title="Excluir Subcategoria" aria-label="Excluir Subcategoria">
+                                <Trash2 size={15} strokeWidth={2.1} />
+                              </button>
                             </div>
                           ) : (
                             selectedCategoria.tipo === 'saida' && (
-                              <button className="btn-limit" onClick={() => handleOpenLimitModal('sub', sub)}>🎯 Limite</button>
+                              <button className="btn-limit" onClick={() => handleOpenLimitModal('sub', sub)}>
+                                <Target size={14} strokeWidth={2.1} />
+                                <span>Limite</span>
+                              </button>
                             )
                           )}
                         </td>

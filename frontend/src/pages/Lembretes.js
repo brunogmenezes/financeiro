@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Bell, Plus, Crown, MessageCircle, Mail, RefreshCw, Briefcase } from 'lucide-react';
 import { getLembretes, createLembrete, updateLembrete, deleteLembrete } from '../services/api';
 import './Lembretes.css';
 
@@ -181,8 +182,8 @@ function Lembretes() {
       <div className="page-container">
         <div className="content paywall-wrapper">
           <div className="paywall-card premium-card">
-            <div className="paywall-badge">RECURSO EXCLUSIVO PRO 💎</div>
-            <div className="paywall-icon">🔔</div>
+            <div className="paywall-badge"><Crown size={12} strokeWidth={2.3} /> RECURSO EXCLUSIVO PRO</div>
+            <div className="paywall-icon"><Bell size={34} strokeWidth={1.9} /></div>
             <h2>Lembretes Personalizados por WhatsApp & E-mail</h2>
             <p className="paywall-tagline">
               Crie notificações personalizadas com recorrência (diária, mensal, etc.) e receba avisos automáticos diretamente no seu celular e caixa de entrada na data e hora marcadas!
@@ -190,28 +191,28 @@ function Lembretes() {
             
             <div className="benefits-grid">
               <div className="benefit-item">
-                <span className="benefit-icon">💬</span>
+                <span className="benefit-icon"><MessageCircle size={18} strokeWidth={2} /></span>
                 <div>
                   <h4>Notificação no WhatsApp</h4>
                   <p>Chega direto no seu celular cadastrado no sistema via Evolution API.</p>
                 </div>
               </div>
               <div className="benefit-item">
-                <span className="benefit-icon">✉️</span>
+                <span className="benefit-icon"><Mail size={18} strokeWidth={2} /></span>
                 <div>
                   <h4>E-mail de Backup</h4>
                   <p>Garantia de que você será avisado onde quer que esteja.</p>
                 </div>
               </div>
               <div className="benefit-item">
-                <span className="benefit-icon">🔄</span>
+                <span className="benefit-icon"><RefreshCw size={18} strokeWidth={2} /></span>
                 <div>
                   <h4>Recorrências Flexíveis</h4>
                   <p>Agende lembretes únicos ou repetitivos: diário, semanal, mensal ou anual.</p>
                 </div>
               </div>
               <div className="benefit-item">
-                <span className="benefit-icon">💼</span>
+                <span className="benefit-icon"><Briefcase size={18} strokeWidth={2} /></span>
                 <div>
                   <h4>Foco em Organização</h4>
                   <p>Nunca mais esqueça de conciliar contas, pagar faturas avulsas ou cobrar clientes.</p>
@@ -221,7 +222,8 @@ function Lembretes() {
 
             <div className="paywall-action-pane">
               <button className="btn-paywall-upgrade" onClick={() => navigate('/assinatura')}>
-                Adquirir Plano PRO por R$ 9.90/mês 🚀
+                <Crown size={16} strokeWidth={2.2} />
+                <span>Adquirir Plano PRO</span>
               </button>
             </div>
           </div>
@@ -234,9 +236,13 @@ function Lembretes() {
     <div className="page-container">
       <div className="content">
         <div className="header">
-          <h2>🔔 Lembretes Inteligentes (PRO)</h2>
+          <h2 className="lembretes-heading">
+            <Bell size={22} strokeWidth={2.2} />
+            <span>Lembretes Inteligentes</span>
+          </h2>
           <button className="btn-create-lembrete" onClick={openCreateModal}>
-            ➕ Criar Novo Lembrete
+            <Plus size={16} strokeWidth={2.4} />
+            <span>Novo Lembrete</span>
           </button>
         </div>
 

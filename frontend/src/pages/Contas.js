@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Plus, TrendingUp, Pencil, Trash2, X } from 'lucide-react';
 import { getContas, createConta, updateConta, deleteConta, generatePixSubscription, checkSubscriptionStatus, getInvestimentos } from '../services/api';
 import InvestimentosModal from '../components/InvestimentosModal';
 import './Contas.css';
@@ -179,7 +180,10 @@ function Contas() {
       <div className="content">
         <div className="header">
           <h2>Contas</h2>
-          <button className="btn-new" onClick={handleNew}>+ Nova Conta</button>
+          <button className="btn-new" onClick={handleNew}>
+            <Plus size={16} strokeWidth={2.4} />
+            <span>Nova Conta</span>
+          </button>
         </div>
 
         <div className="table-container">
@@ -224,14 +228,15 @@ function Contas() {
                             onClick={() => setContaInvestimentoSelecionada(conta)}
                             title="Gerenciar ativos e cotações B3"
                           >
-                            📈 Ativos ({investimentos.filter(a => Number(a.conta_id) === Number(conta.id)).length})
+                            <TrendingUp size={14} strokeWidth={2.2} />
+                            <span>Ativos ({investimentos.filter(a => Number(a.conta_id) === Number(conta.id)).length})</span>
                           </button>
                         )}
-                        <button className="btn-edit" onClick={() => handleEdit(conta)} title="Editar Conta">
-                          ✏️
+                        <button className="btn-edit" onClick={() => handleEdit(conta)} title="Editar Conta" aria-label="Editar Conta">
+                          <Pencil size={15} strokeWidth={2.1} />
                         </button>
-                        <button className="btn-delete" onClick={() => handleDelete(conta)} title="Excluir Conta">
-                          🗑️
+                        <button className="btn-delete" onClick={() => handleDelete(conta)} title="Excluir Conta" aria-label="Excluir Conta">
+                          <Trash2 size={15} strokeWidth={2.1} />
                         </button>
                       </div>
                     </td>
@@ -246,7 +251,9 @@ function Contas() {
       {showModal && (
         <div className="modal">
           <div className="modal-content">
-            <button className="btn-close-modal" onClick={() => setShowModal(false)}>✕</button>
+            <button className="btn-close-modal" onClick={() => setShowModal(false)} aria-label="Fechar">
+              <X size={16} strokeWidth={2.2} />
+            </button>
             <div className="modal-body">
               <h3>{editingConta ? 'Editar Conta' : 'Nova Conta'}</h3>
               <form onSubmit={handleSubmit}>
