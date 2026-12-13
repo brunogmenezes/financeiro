@@ -33,10 +33,10 @@ nano .env
 **IMPORTANTE**: Configure a URL da API:
 ```
 # Se usar Nginx com proxy reverso para /api (RECOMENDADO):
-REACT_APP_API_URL=https://financeiro.netsolutions.com.br/api
+REACT_APP_API_URL=https://prosperaconta.com.br/api
 
 # Ou se expor backend diretamente:
-# REACT_APP_API_URL=https://financeiro.netsolutions.com.br:5000/api
+# REACT_APP_API_URL=https://prosperaconta.com.br:5000/api
 ```
 
 ## 2. Configuração Nginx (Proxy Reverso):
@@ -45,7 +45,7 @@ Atualize `/etc/nginx/sites-enabled/financeiro.conf`:
 
 ```nginx
 server {
-    server_name financeiro.netsolutions.com.br;
+    server_name prosperaconta.com.br;
 
     # Frontend React
     location / {
@@ -72,20 +72,20 @@ server {
 
     listen [::]:443 ssl;
     listen 443 ssl;
-    ssl_certificate /etc/letsencrypt/live/financeiro.netsolutions.com.br/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/financeiro.netsolutions.com.br/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/prosperaconta.com.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/prosperaconta.com.br/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 }
 
 server {
-    if ($host = financeiro.netsolutions.com.br) {
+    if ($host = prosperaconta.com.br) {
         return 301 https://$host$request_uri;
     }
 
     listen 80;
     listen [::]:80;
-    server_name financeiro.netsolutions.com.br;
+    server_name prosperaconta.com.br;
     return 404;
 }
 ```
@@ -114,7 +114,7 @@ O backend já está configurado com `cors()` aberto. Se tiver problemas, force a
 ```javascript
 // backend/src/server.js
 app.use(cors({
-  origin: ['https://financeiro.netsolutions.com.br'],
+  origin: ['https://prosperaconta.com.br'],
   credentials: true
 }));
 ```
@@ -130,7 +130,7 @@ sudo ufw allow 80/tcp
 
 ## Troubleshooting:
 - **Erro "Erro ao processar requisição"**: Frontend não conecta no backend
-  1. Verifique `.env` do frontend: `REACT_APP_API_URL=https://financeiro.netsolutions.com.br/api`
+  1. Verifique `.env` do frontend: `REACT_APP_API_URL=https://prosperaconta.com.br/api`
   2. Rebuild: `cd frontend && npm run build && pm2 restart financeiro-frontend`
   3. Teste backend direto: `curl http://localhost:5000` (deve retornar JSON)
   4. Verifique Nginx: `sudo nginx -t && sudo systemctl status nginx`

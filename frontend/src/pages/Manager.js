@@ -21,7 +21,7 @@ import {
 } from '../services/api';
 import './Manager.css';
 
-const formatWhatsAppPreview = (text, systemUrl = 'https://financeiro.netsolutions.com.br') => {
+const formatWhatsAppPreview = (text, systemUrl = 'https://prosperaconta.com.br') => {
   if (!text) return '';
   
   let formatted = text

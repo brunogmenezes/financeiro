@@ -93,7 +93,7 @@ async function sendEmailTemplate({ to, templateSlug, variables }) {
     let { subject, body, whatsapp_body } = result.rows[0];
     
     // Obter URL do sistema
-    let systemUrl = 'https://financeiro.netsolutions.com.br';
+    let systemUrl = 'https://prosperaconta.com.br';
     try {
       const config = await getSmtpConfig();
       if (config.system_url) systemUrl = config.system_url;

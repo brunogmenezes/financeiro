@@ -124,7 +124,7 @@ router.post('/test-email', async (req, res) => {
       html = templateResult.rows[0].body;
       
       // Obter URL do sistema
-      let systemUrl = 'https://financeiro.netsolutions.com.br';
+      let systemUrl = 'https://prosperaconta.com.br';
       try {
         const resultSmtp = await pool.query('SELECT system_url FROM smtp_config LIMIT 1');
         if (resultSmtp.rows[0]?.system_url) systemUrl = resultSmtp.rows[0].system_url;

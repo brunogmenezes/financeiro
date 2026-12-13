@@ -124,7 +124,7 @@ async function sendReminder(reminderDate) {
   else if (isTomorrow) statusVencimento = 'Amanhã';
 
   const emojiVencimento = isToday ? '⚠️' : '⏰';
-  const systemUrl = process.env.SYSTEM_URL || 'https://financeiro.netsolutions.com.br';
+  const systemUrl = process.env.SYSTEM_URL || 'https://prosperaconta.com.br';
 
   // Enviar lembretes individuais (não-cartões)
   for (const lanc of pendentes) {
