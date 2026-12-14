@@ -103,6 +103,35 @@ async function ensureOptionalColumns() {
     `);
     await pool.query('CREATE INDEX IF NOT EXISTS idx_ia_chat_mensagens_usuario ON ia_chat_mensagens(usuario_id, id DESC)');
     console.log('✅ Migração da tabela ia_chat_mensagens aplicada com sucesso.');
+
+    // Garantir tabelas de chat de suporte (usuário <-> administrativo)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS suporte_chamados (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        assunto VARCHAR(180) NOT NULL DEFAULT 'Atendimento de Suporte',
+        status VARCHAR(20) NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'em_atendimento', 'resolvido')),
+        ultima_mensagem TEXT,
+        ultima_mensagem_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS suporte_mensagens (
+        id SERIAL PRIMARY KEY,
+        chamado_id INTEGER NOT NULL REFERENCES suporte_chamados(id) ON DELETE CASCADE,
+        remetente_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+        remetente_tipo VARCHAR(20) NOT NULL CHECK (remetente_tipo IN ('usuario', 'admin')),
+        mensagem TEXT NOT NULL,
+        lida BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_suporte_chamados_usuario ON suporte_chamados(usuario_id, updated_at DESC)');
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_suporte_chamados_status ON suporte_chamados(status, updated_at DESC)');
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_suporte_mensagens_chamado ON suporte_mensagens(chamado_id, id ASC)');
+    console.log('✅ Migração das tabelas de suporte aplicada com sucesso.');
   } catch (error) {
     console.error('Erro ao garantir colunas opcionais:', error.message);
   }

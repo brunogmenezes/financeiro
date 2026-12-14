@@ -10,6 +10,7 @@ import Categorias from './pages/Categorias';
 import Manager from './pages/Manager';
 import Assinatura from './pages/Assinatura';
 import Lembretes from './pages/Lembretes';
+import Suporte from './pages/Suporte';
 
 import Layout from './components/Layout';
 
@@ -87,6 +88,11 @@ function App() {
           <Route path="/assinatura" element={
             <UserRoute>
               <Assinatura />
+            </UserRoute>
+          } />
+          <Route path="/suporte" element={
+            <UserRoute>
+              <Suporte />
             </UserRoute>
           } />
         </Route>

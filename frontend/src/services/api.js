@@ -125,4 +125,16 @@ export const sendChatIA = (data) => api.post('/ia/chat', data);
 export const getHistoricoChatIA = () => api.get('/ia/historico');
 export const clearHistoricoChatIA = () => api.delete('/ia/historico');
 
+// Suporte (Chat Usuário <-> Administrativo)
+export const getMySuporteChamados = () => api.get('/suporte/me');
+export const createSuporteChamado = (data) => api.post('/suporte/chamados', data);
+export const getMySuporteMensagens = (id) => api.get(`/suporte/chamados/${id}/mensagens`);
+export const sendMySuporteMensagem = (id, mensagem) => api.post(`/suporte/chamados/${id}/mensagens`, { mensagem });
+export const getSuporteUnreadCount = () => api.get('/suporte/unread-count');
+
+export const getAdminSuporteChamados = (params = {}) => api.get('/suporte/admin/chamados', { params });
+export const getAdminSuporteMensagens = (id) => api.get(`/suporte/admin/chamados/${id}/mensagens`);
+export const sendAdminSuporteReply = (id, mensagem) => api.post(`/suporte/admin/chamados/${id}/mensagens`, { mensagem });
+export const updateAdminSuporteStatus = (id, status) => api.patch(`/suporte/admin/chamados/${id}/status`, { status });
+
 export default api;

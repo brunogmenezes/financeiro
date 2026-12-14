@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   adminGetUsers, 
   adminResetPassword, 
@@ -17,8 +18,10 @@ import {
   getEmailTemplates,
   updateEmailTemplate,
   adminSendEmailBatch,
-  sendTestMessage
+  sendTestMessage,
+  getSuporteUnreadCount
 } from '../services/api';
+import AdminSuporteChat from '../components/AdminSuporteChat';
 import './Manager.css';
 
 const formatWhatsAppPreview = (text, systemUrl = 'https://prosperaconta.com.br') => {
@@ -48,7 +51,36 @@ const formatWhatsAppPreview = (text, systemUrl = 'https://prosperaconta.com.br')
 };
 
 function Manager() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [managerTab, setManagerTab] = useState(() => (searchParams.get('tab') === 'suporte' ? 'suporte' : 'gestao'));
+  const [suporteUnread, setSuporteUnread] = useState(0);
   const [users, setUsers] = useState([]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    setManagerTab(tabParam === 'suporte' ? 'suporte' : 'gestao');
+  }, [searchParams]);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await getSuporteUnreadCount();
+        setSuporteUnread(res.data?.unread || 0);
+      } catch {
+        // ignore
+      }
+    };
+    fetchUnread();
+  }, [managerTab]);
+
+  const handleSwitchManagerTab = (tab) => {
+    setManagerTab(tab);
+    if (tab === 'suporte') {
+      setSearchParams({ tab: 'suporte' });
+    } else {
+      setSearchParams({});
+    }
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [configs, setConfigs] = useState({ preco_assinatura: '9.99' });
   const [isUpdatingPrice, setIsUpdatingPrice] = useState(false);
@@ -441,11 +473,37 @@ function Manager() {
       <div className="manager-content">
         <div className="manager-header-v2">
           <div className="header-text">
-            <h1>Gestão de Clientes</h1>
-            <p>Administração exclusiva do Controle Financeiro</p>
+            <h1>{managerTab === 'suporte' ? 'Chamados de Suporte' : 'Gestão de Clientes'}</h1>
+            <p>
+              {managerTab === 'suporte'
+                ? 'Atendimento em formato de chat para responder dúvidas e solicitações dos clientes'
+                : 'Administração exclusiva do Controle Financeiro'}
+            </p>
           </div>
         </div>
 
+        <div className="manager-top-tabs">
+          <button
+            type="button"
+            className={`manager-top-tab ${managerTab === 'gestao' ? 'active' : ''}`}
+            onClick={() => handleSwitchManagerTab('gestao')}
+          >
+            <span>⚙️</span> Gestão & Configurações
+          </button>
+          <button
+            type="button"
+            className={`manager-top-tab ${managerTab === 'suporte' ? 'active' : ''}`}
+            onClick={() => handleSwitchManagerTab('suporte')}
+          >
+            <span>💬</span> Chamados de Suporte
+            {suporteUnread > 0 && <span className="suporte-unread-badge">{suporteUnread}</span>}
+          </button>
+        </div>
+
+        {managerTab === 'suporte' ? (
+          <AdminSuporteChat onUnreadChange={setSuporteUnread} />
+        ) : (
+        <>
         <div className="manager-configs-container">
           <div className="configs-left-column">
             <div className="config-card premium-card price-config-card">
@@ -818,6 +876,8 @@ function Manager() {
             </table>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       {/* Modal de Histórico de Pagamentos */}

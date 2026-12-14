@@ -17,9 +17,11 @@ import {
   Menu,
   X,
   Plus,
-  Sparkles
+  Sparkles,
+  Headphones
 } from 'lucide-react';
 import ProfileModal from './ProfileModal';
+import { getSuporteUnreadCount } from '../services/api';
 import './Sidebar.css';
 
 function Sidebar() {
@@ -29,7 +31,27 @@ function Sidebar() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [suporteUnread, setSuporteUnread] = useState(0);
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    const loadUnread = async () => {
+      if (!localStorage.getItem('token')) return;
+      try {
+        const res = await getSuporteUnreadCount();
+        setSuporteUnread(res.data?.unread || 0);
+      } catch {
+        // Silencioso para não poluir a navegação
+      }
+    };
+    loadUnread();
+    const interval = setInterval(loadUnread, 20000);
+    window.addEventListener('prospera:suporte-updated', loadUnread);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('prospera:suporte-updated', loadUnread);
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     const syncUser = () => {
@@ -207,10 +229,17 @@ function Sidebar() {
               </button>
 
               {!user.is_admin && (
-                <button onClick={() => handleNavigate('/assinatura')} className={`nav-item ${isActive('/assinatura') ? 'active' : ''}`}>
-                  <span className="nav-icon"><Crown size={18} strokeWidth={1.9} /></span>
-                  <span>Assinatura</span>
-                </button>
+                <>
+                  <button onClick={() => handleNavigate('/assinatura')} className={`nav-item ${isActive('/assinatura') ? 'active' : ''}`}>
+                    <span className="nav-icon"><Crown size={18} strokeWidth={1.9} /></span>
+                    <span>Assinatura</span>
+                  </button>
+                  <button onClick={() => handleNavigate('/suporte')} className={`nav-item ${isActive('/suporte') ? 'active' : ''}`}>
+                    <span className="nav-icon"><Headphones size={18} strokeWidth={1.9} /></span>
+                    <span>Suporte</span>
+                    {suporteUnread > 0 && <span className="nav-unread-badge">{suporteUnread}</span>}
+                  </button>
+                </>
               )}
 
               <button onClick={() => handleNavigate('/logs')} className={`nav-item ${isActive('/logs') ? 'active' : ''}`}>
@@ -224,7 +253,12 @@ function Sidebar() {
                     <span className="nav-icon"><Mail size={18} strokeWidth={1.9} /></span>
                     <span>Logs de Envios</span>
                   </button>
-                  <button onClick={() => handleNavigate('/manager')} className={`nav-item ${isActive('/manager') ? 'active' : ''}`}>
+                  <button onClick={() => handleNavigate('/manager?tab=suporte')} className={`nav-item ${location.pathname === '/manager' && location.search.includes('tab=suporte') ? 'active' : ''}`}>
+                    <span className="nav-icon"><Headphones size={18} strokeWidth={1.9} /></span>
+                    <span>Chamados</span>
+                    {suporteUnread > 0 && <span className="nav-unread-badge">{suporteUnread}</span>}
+                  </button>
+                  <button onClick={() => handleNavigate('/manager')} className={`nav-item ${location.pathname === '/manager' && !location.search.includes('tab=suporte') ? 'active' : ''}`}>
                     <span className="nav-icon"><Settings size={18} strokeWidth={1.9} /></span>
                     <span>Manager</span>
                   </button>
