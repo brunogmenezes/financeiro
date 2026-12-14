@@ -24,7 +24,7 @@ class GeminiService {
     // Lista atualizada para os modelos disponíveis em 2026
     const modelsToTry = [
       "gemini-2.5-flash", 
-      "gemini-3.1-flash",
+      "gemini-2.5-flash-lite",
       "gemini-2.5-pro"
     ];
     let lastError = null;
@@ -114,7 +114,7 @@ class GeminiService {
   async extractBrokerageNote(fileBuffer, mimeType) {
     const modelsToTry = [
       "gemini-2.5-flash",
-      "gemini-3.1-flash",
+      "gemini-2.5-flash-lite",
       "gemini-2.5-pro"
     ];
     let lastError = null;
@@ -239,7 +239,7 @@ REGRAS IMPORTANTES:
   async _generateTextWithFallback(parts) {
     const modelsToTry = [
       "gemini-2.5-flash",
-      "gemini-3.1-flash",
+      "gemini-2.5-flash-lite",
       "gemini-2.5-pro"
     ];
     let lastError = null;
