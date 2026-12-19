@@ -28,7 +28,8 @@ import {
   CheckCircle2,
   Lightbulb,
   Loader2,
-  X
+  X,
+  Search
 } from 'lucide-react';
 import { Bar, Pie, Line } from 'react-chartjs-2';
 import {
@@ -147,6 +148,7 @@ function Dashboard() {
   const [filterSubcategoria, setFilterSubcategoria] = useState('TODAS');
   const [filterConta, setFilterConta] = useState('TODAS');
   const [filterAtraso, setFilterAtraso] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const [categorias, setCategorias] = useState([]);
   const [subcategorias, setSubcategorias] = useState([]);
 
@@ -1107,6 +1109,17 @@ function Dashboard() {
       filtrados = filtrados.filter(l => l.data.split('T')[0] === selectedCalendarDay);
     }
 
+    if (searchTerm.trim()) {
+      const q = searchTerm.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      filtrados = filtrados.filter(l => {
+        const hay = `${l.descricao || ''} ${l.conta_nome || ''} ${l.categoria_nome || ''} ${l.subcategoria_nome || ''} ${l.valor || ''}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(q);
+      });
+    }
+
     // Para exportações (IA / CSV), garantir inclusão dos pagamentos de fatura do período/conta
     if (incluirPagamentosFatura) {
       const idsExistentes = new Set(filtrados.map(l => l.id));
@@ -1468,6 +1481,17 @@ function Dashboard() {
     // Aplicar filtro de dia selecionado no calendário
     if (selectedCalendarDay) {
       filtrados = filtrados.filter(l => l.data.split('T')[0] === selectedCalendarDay);
+    }
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      filtrados = filtrados.filter(l => {
+        const hay = `${l.descricao || ''} ${l.conta_nome || ''} ${l.categoria_nome || ''} ${l.subcategoria_nome || ''} ${l.valor || ''}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(q);
+      });
     }
 
     // Agrupar por categoria e subcategoria
@@ -2739,13 +2763,35 @@ function Dashboard() {
           <div className="lancamentos-header">
             <div className="title-with-filter">
               <h3>Lançamentos por Data</h3>
-              <button 
-                className={`btn-toggle-filters ${showFilters ? 'active' : ''}`}
-                onClick={toggleFilters}
-              >
-                <SlidersHorizontal size={15} strokeWidth={2.1} />
-                <span>{showFilters ? 'Ocultar Filtros' : 'Filtrar'}</span>
-              </button>
+              <div className="dashboard-search-controls">
+                <div className="lanc-search-wrap dashboard-lanc-search">
+                  <Search size={15} className="lanc-search-icon" />
+                  <input
+                    type="text"
+                    className="lanc-search-input"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Buscar lançamento..."
+                  />
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      className="lanc-search-clear"
+                      onClick={() => setSearchTerm('')}
+                      aria-label="Limpar busca"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+                <button 
+                  className={`btn-toggle-filters ${showFilters ? 'active' : ''}`}
+                  onClick={toggleFilters}
+                >
+                  <SlidersHorizontal size={15} strokeWidth={2.1} />
+                  <span>{showFilters ? 'Ocultar Filtros' : 'Filtrar'}</span>
+                </button>
+              </div>
             </div>
           </div>
 

@@ -329,3 +329,129 @@ exports.completeOnboarding = async (req, res) => {
   }
 };
 
+// Solicitar recuperação de senha por e-mail
+exports.forgotPassword = async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!email) {
+      return res.status(400).json({ error: 'Informe seu e-mail cadastrado.' });
+    }
+
+    const genericSuccess = {
+      message: 'Se existir uma conta com este e-mail, enviaremos um link para redefinir sua senha em instantes.'
+    };
+
+    const userRes = await pool.query(
+      'SELECT id, nome, email FROM usuarios WHERE LOWER(email) = $1 LIMIT 1',
+      [email]
+    );
+    if (userRes.rows.length === 0) {
+      return res.json(genericSuccess);
+    }
+
+    const user = userRes.rows[0];
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+
+    await pool.query(
+      'UPDATE usuarios SET reset_password_token = $1, reset_password_expires = $2 WHERE id = $3',
+      [tokenHash, expiresAt, user.id]
+    );
+
+    // Resolver URL base do sistema (smtp_config -> env -> prosperaconta.com.br)
+    let systemUrl = process.env.SYSTEM_URL || 'https://prosperaconta.com.br';
+    try {
+      const cfg = await pool.query('SELECT system_url FROM smtp_config LIMIT 1');
+      if (cfg.rows[0]?.system_url) systemUrl = cfg.rows[0].system_url;
+    } catch {
+      // usa fallback
+    }
+    const baseUrl = String(systemUrl).replace(/\/+$/, '');
+    const resetLink = `${baseUrl}/redefinir-senha?token=${rawToken}`;
+
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 28px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;">
+        <h2 style="margin: 0 0 12px; color: #0f172a; font-size: 20px;">Redefinição de senha — Prospera Conta</h2>
+        <p style="color: #475569; font-size: 15px; line-height: 1.6;">
+          Olá, <strong>${user.nome}</strong>! Recebemos uma solicitação para redefinir a senha da sua conta.
+        </p>
+        <div style="text-align: center; margin: 28px 0;">
+          <a href="${resetLink}" style="display: inline-block; padding: 13px 26px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600; border-radius: 10px; font-size: 15px;">
+            Redefinir minha senha
+          </a>
+        </div>
+        <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
+          Este link expira em <strong>1 hora</strong>. Se você não solicitou a troca de senha, pode ignorar este e-mail com segurança.
+        </p>
+        <p style="color: #94a3b8; font-size: 12px; margin-top: 20px; word-break: break-all;">
+          Ou copie o link no navegador: ${resetLink}
+        </p>
+      </div>
+    `;
+
+    const { sendMail } = require('../services/emailService');
+    await sendMail({
+      to: user.email,
+      subject: 'Redefinição de senha — Prospera Conta',
+      html,
+      text: `Olá, ${user.nome}! Use este link (válido por 1 hora) para redefinir sua senha no Prospera Conta: ${resetLink}`
+    });
+
+    await registrarLog(user.id, user.nome, 'EDITAR', 'usuarios', user.id, 'Solicitação de redefinição de senha enviada por e-mail');
+
+    return res.json(genericSuccess);
+  } catch (error) {
+    console.error('Erro ao solicitar redefinição de senha:', error);
+    res.status(500).json({ error: 'Não foi possível enviar o e-mail de recuperação agora. Tente novamente em instantes.' });
+  }
+};
+
+// Confirmar nova senha com token válido
+exports.resetPassword = async (req, res) => {
+  try {
+    const rawToken = String(req.body?.token || '').trim();
+    const novaSenha = String(req.body?.novaSenha || '');
+
+    if (!rawToken) {
+      return res.status(400).json({ error: 'Token de recuperação ausente ou inválido.' });
+    }
+    if (novaSenha.length < 6) {
+      return res.status(400).json({ error: 'A nova senha deve ter pelo menos 6 caracteres.' });
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    const userRes = await pool.query(
+      `SELECT id, nome, email
+       FROM usuarios
+       WHERE reset_password_token = $1
+         AND reset_password_expires IS NOT NULL
+         AND reset_password_expires > CURRENT_TIMESTAMP
+       LIMIT 1`,
+      [tokenHash]
+    );
+
+    if (userRes.rows.length === 0) {
+      return res.status(400).json({ error: 'Este link de recuperação é inválido ou já expirou. Solicite um novo link.' });
+    }
+
+    const user = userRes.rows[0];
+    const hashedPassword = await bcrypt.hash(novaSenha, 10);
+
+    await pool.query(
+      `UPDATE usuarios
+       SET senha = $1, reset_password_token = NULL, reset_password_expires = NULL
+       WHERE id = $2`,
+      [hashedPassword, user.id]
+    );
+
+    await registrarLog(user.id, user.nome, 'EDITAR', 'usuarios', user.id, 'Senha redefinida via link de recuperação');
+
+    res.json({ message: 'Senha redefinida com sucesso! Agora você já pode entrar com sua nova senha.' });
+  } catch (error) {
+    console.error('Erro ao redefinir senha:', error);
+    res.status(500).json({ error: 'Erro ao redefinir senha. Tente novamente.' });
+  }
+};
+

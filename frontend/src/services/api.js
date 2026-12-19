@@ -19,6 +19,8 @@ api.interceptors.request.use((config) => {
 export const login = (email, senha) => api.post('/auth/login', { email, senha });
 export const register = (nome, email, senha) => api.post('/auth/register', { nome, email, senha });
 export const googleLogin = (token) => api.post('/auth/google', { token });
+export const forgotPassword = (email) => api.post('/auth/forgot-password', { email });
+export const resetPassword = (token, novaSenha) => api.post('/auth/reset-password', { token, novaSenha });
 export const getPerfil = () => api.get('/auth/perfil');
 export const updatePerfil = (data) => api.put('/auth/perfil', data);
 export const completeOnboarding = () => api.post('/auth/complete-onboarding');

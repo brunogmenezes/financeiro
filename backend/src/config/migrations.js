@@ -37,6 +37,8 @@ async function ensureOptionalColumns() {
     await pool.query('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS pro_expires_at TIMESTAMP');
     await pool.query('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS is_trial BOOLEAN DEFAULT FALSE');
     await pool.query('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS trial_used BOOLEAN DEFAULT FALSE');
+    await pool.query('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS reset_password_token VARCHAR(255)');
+    await pool.query('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS reset_password_expires TIMESTAMP');
     await pool.query('ALTER TABLE contas ADD COLUMN IF NOT EXISTS tipo VARCHAR(50) DEFAULT \'Conta Corrente\'');
     
     // Atualizar check constraint de tipo na tabela lancamentos para incluir 'estorno'

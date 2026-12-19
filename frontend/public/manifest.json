@@ -1,0 +1,27 @@
+{
+  "short_name": "Prospera Conta",
+  "name": "Prospera Conta — Controle Financeiro Inteligente",
+  "description": "Controle contas, cartões de crédito, metas, carteira B3 e lance gastos por voz com Consultor Financeiro IA.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#4f46e5",
+  "background_color": "#f6f8fb",
+  "lang": "pt-BR",
+  "categories": ["finance", "productivity"]
+}

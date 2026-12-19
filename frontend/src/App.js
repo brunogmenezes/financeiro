@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Contas from './pages/Contas';
 import Lancamentos from './pages/Lancamentos';
@@ -40,6 +41,7 @@ function App() {
     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/" element={<Login />} />
+        <Route path="/redefinir-senha" element={<ResetPassword />} />
         
         {/* Rotas com Sidebar */}
         <Route element={<Layout />}>

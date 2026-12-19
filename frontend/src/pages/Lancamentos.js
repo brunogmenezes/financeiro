@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, Plus, BarChart3, Copy, Download, Sparkles } from 'lucide-react';
+import { Trash2, Plus, BarChart3, Copy, Download, Sparkles, Search, X } from 'lucide-react';
 import { 
   getLancamentos, 
   createLancamento, 
@@ -49,6 +49,7 @@ function Lancamentos() {
   const [filterCategoria, setFilterCategoria] = useState('TODAS');
   const [filterSubcategoria, setFilterSubcategoria] = useState('TODAS');
   const [filterTipo, setFilterTipo] = useState('TODOS');
+  const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState({
     descricao: '',
     valor: '',
@@ -206,6 +207,17 @@ function Lancamentos() {
 
     if (filterSubcategoria !== 'TODAS' && filterCategoria !== 'TODAS') {
       filtrados = filtrados.filter(l => String(l.subcategoria_id) === String(filterSubcategoria));
+    }
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      filtrados = filtrados.filter(l => {
+        const hay = `${l.descricao || ''} ${l.conta_nome || ''} ${l.categoria_nome || ''} ${l.subcategoria_nome || ''} ${l.valor || ''}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(q);
+      });
     }
 
     // Para exportações (IA / CSV), garantir inclusão dos pagamentos de fatura do período
@@ -599,6 +611,27 @@ function Lancamentos() {
         </div>
 
         <div className="filters-section">
+          <div className="lanc-search-wrap">
+            <Search size={16} className="lanc-search-icon" />
+            <input
+              type="text"
+              className="lanc-search-input"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar por descrição, conta, categoria ou valor..."
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                className="lanc-search-clear"
+                onClick={() => setSearchTerm('')}
+                aria-label="Limpar busca"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
           <select 
             value={filterMes} 
             onChange={(e) => setFilterMes(e.target.value)}

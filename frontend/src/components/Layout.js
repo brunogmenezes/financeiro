@@ -1,6 +1,7 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import PwaInstallBanner from './PwaInstallBanner';
 import './Layout.css';
 
 function Layout() {
@@ -8,6 +9,7 @@ function Layout() {
     <div className="app-layout">
       <Sidebar />
       <main className="main-content">
+        <PwaInstallBanner />
         <Outlet />
       </main>
     </div>

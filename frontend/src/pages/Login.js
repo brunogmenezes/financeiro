@@ -15,11 +15,13 @@ import {
   AlertCircle,
   CheckCircle2
 } from 'lucide-react';
-import { login, register, googleLogin } from '../services/api';
+import { login, register, googleLogin, forgotPassword } from '../services/api';
 import './Login.css';
 
 function Login() {
   const [isRegister, setIsRegister] = useState(false);
+  const [isForgot, setIsForgot] = useState(false);
+  const [forgotSent, setForgotSent] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -57,7 +59,12 @@ function Login() {
     setSubmitting(true);
 
     try {
-      if (isRegister) {
+      if (isForgot) {
+        const res = await forgotPassword(formData.email);
+        const msg = res.data?.message || 'Se o e-mail estiver cadastrado, enviamos o link de recuperação.';
+        setForgotSent(msg);
+        triggerToast(msg, 'success');
+      } else if (isRegister) {
         await register(formData.nome, formData.email, formData.senha);
         triggerToast('Conta criada com 7 dias grátis no plano PRO! Faça login para começar.');
         setIsRegister(false);
@@ -150,34 +157,38 @@ function Login() {
           </div>
 
           <div className="login-card-header">
-            <h1>{isRegister ? 'Crie sua conta' : 'Bem-vindo de volta'}</h1>
+            <h1>{isForgot ? 'Recuperar senha' : isRegister ? 'Crie sua conta' : 'Bem-vindo de volta'}</h1>
             <p>
-              {isRegister
+              {isForgot
+                ? 'Informe o e-mail da sua conta para receber o link de redefinição.'
+                : isRegister
                 ? 'Ganhe 7 dias grátis no plano PRO para testar tudo — sem cartão de crédito.'
                 : 'Entre para acessar seu painel financeiro e consultor IA.'}
             </p>
           </div>
 
-          <div className="login-mode-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isRegister}
-              className={`login-mode-tab ${!isRegister ? 'active' : ''}`}
-              onClick={() => { setIsRegister(false); setError(''); }}
-            >
-              Entrar
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isRegister}
-              className={`login-mode-tab ${isRegister ? 'active' : ''}`}
-              onClick={() => { setIsRegister(true); setError(''); }}
-            >
-              Criar conta
-            </button>
-          </div>
+          {!isForgot && (
+            <div className="login-mode-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isRegister}
+                className={`login-mode-tab ${!isRegister ? 'active' : ''}`}
+                onClick={() => { setIsRegister(false); setError(''); }}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isRegister}
+                className={`login-mode-tab ${isRegister ? 'active' : ''}`}
+                onClick={() => { setIsRegister(true); setError(''); }}
+              >
+                Criar conta
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="login-error-banner" role="alert">
@@ -186,25 +197,36 @@ function Login() {
             </div>
           )}
 
-          <div className="login-social">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setError('Falha no login com Google')}
-              useOneTap
-              theme="outline"
-              shape="rectangular"
-              size="large"
-              text={isRegister ? 'signup_with' : 'signin_with'}
-              width="280"
-            />
-          </div>
+          {isForgot && forgotSent && (
+            <div className="login-success-banner" role="status">
+              <CheckCircle2 size={17} strokeWidth={2.2} />
+              <span>{forgotSent}</span>
+            </div>
+          )}
 
-          <div className="login-divider">
-            <span>ou continue com e-mail</span>
-          </div>
+          {!isForgot && (
+            <>
+              <div className="login-social">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={() => setError('Falha no login com Google')}
+                  useOneTap
+                  theme="outline"
+                  shape="rectangular"
+                  size="large"
+                  text={isRegister ? 'signup_with' : 'signin_with'}
+                  width="280"
+                />
+              </div>
+
+              <div className="login-divider">
+                <span>ou continue com e-mail</span>
+              </div>
+            </>
+          )}
 
           <form onSubmit={handleSubmit} className="login-form">
-            {isRegister && (
+            {!isForgot && isRegister && (
               <div className="login-field">
                 <label htmlFor="login-nome">Nome completo</label>
                 <div className="login-input-wrap">
@@ -224,59 +246,89 @@ function Login() {
             )}
 
             <div className="login-field">
-              <label htmlFor="login-email">{isRegister ? 'E-mail' : 'E-mail ou usuário'}</label>
+              <label htmlFor="login-email">{isForgot || isRegister ? 'E-mail' : 'E-mail ou usuário'}</label>
               <div className="login-input-wrap">
                 <Mail size={17} className="login-input-icon" />
                 <input
                   id="login-email"
-                  type={isRegister ? 'email' : 'text'}
+                  type={isForgot || isRegister ? 'email' : 'text'}
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder={isRegister ? 'voce@email.com' : 'voce@email.com'}
+                  placeholder="voce@email.com"
                   autoComplete="username"
                   required
                 />
               </div>
             </div>
 
-            <div className="login-field">
-              <label htmlFor="login-senha">Senha</label>
-              <div className="login-input-wrap">
-                <Lock size={17} className="login-input-icon" />
-                <input
-                  id="login-senha"
-                  type={showPassword ? 'text' : 'password'}
-                  name="senha"
-                  value={formData.senha}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  autoComplete={isRegister ? 'new-password' : 'current-password'}
-                  required
-                />
-                <button
-                  type="button"
-                  className="login-eye-btn"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
+            {!isForgot && (
+              <div className="login-field">
+                <div className="login-label-row">
+                  <label htmlFor="login-senha">Senha</label>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      className="login-forgot-link"
+                      onClick={() => { setIsForgot(true); setError(''); setForgotSent(''); }}
+                    >
+                      Esqueci minha senha
+                    </button>
+                  )}
+                </div>
+                <div className="login-input-wrap">
+                  <Lock size={17} className="login-input-icon" />
+                  <input
+                    id="login-senha"
+                    type={showPassword ? 'text' : 'password'}
+                    name="senha"
+                    value={formData.senha}
+                    onChange={handleChange}
+                    placeholder="••••••••"
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="login-eye-btn"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <button type="submit" className="login-submit-btn" disabled={submitting}>
-              <span>{submitting ? 'Processando...' : isRegister ? 'Criar conta grátis' : 'Entrar na conta'}</span>
+              <span>
+                {submitting
+                  ? 'Processando...'
+                  : isForgot
+                  ? 'Enviar link de recuperação'
+                  : isRegister
+                  ? 'Criar conta grátis'
+                  : 'Entrar na conta'}
+              </span>
               {!submitting && <ArrowRight size={17} strokeWidth={2.2} />}
             </button>
           </form>
 
-          <p className="login-switch-text">
-            {isRegister ? 'Já possui uma conta?' : 'Ainda não tem conta?'}
-            <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); }}>
-              {isRegister ? 'Fazer login' : 'Cadastre-se grátis'}
-            </button>
-          </p>
+          {isForgot ? (
+            <p className="login-switch-text">
+              Lembrou sua senha?
+              <button type="button" onClick={() => { setIsForgot(false); setError(''); setForgotSent(''); }}>
+                Voltar para o login
+              </button>
+            </p>
+          ) : (
+            <p className="login-switch-text">
+              {isRegister ? 'Já possui uma conta?' : 'Ainda não tem conta?'}
+              <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); }}>
+                {isRegister ? 'Fazer login' : 'Cadastre-se grátis'}
+              </button>
+            </p>
+          )}
         </div>
       </section>
 
