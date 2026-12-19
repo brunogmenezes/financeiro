@@ -81,7 +81,7 @@ function formatTipoLabel(tipo) {
  * - Gastos por categoria (com metas) e pendências/atrasos
  * - Carteira de investimentos (B3 / Renda Fixa / Tesouro)
  */
-async function montarContextoFinanceiro(userId, mesParam) {
+async function montarContextoFinanceiro(userId, mesParam, { incluirIds = true } = {}) {
   const mesAtual = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
   const mesFiltradoValido = typeof mesParam === 'string' && /^\d{4}-\d{2}$/.test(mesParam) ? mesParam : null;
   const mesReferencia = mesFiltradoValido || mesAtual;
@@ -152,8 +152,8 @@ async function montarContextoFinanceiro(userId, mesParam) {
   lines.push(`MESES NO RECORTE: ${mesesOrdenados.map(formatMesLabel).join(', ')}`);
   lines.push('');
 
-  // 1. Saldos atuais das contas + IDs de referência para ações
-  lines.push('=== CADASTROS DISPONÍVEIS: CONTAS (COM IDs) ===');
+  // 1. Saldos atuais das contas (inclui IDs apenas quando necessário para ações no chat)
+  lines.push(incluirIds ? '=== CADASTROS DISPONÍVEIS: CONTAS (COM IDs) ===' : '=== CONTAS E SALDOS ATUAIS ===');
   let saldoDisponivel = 0;
   let saldoCartoes = 0;
   if (contas.length === 0) {
@@ -162,14 +162,15 @@ async function montarContextoFinanceiro(userId, mesParam) {
     contas.forEach(c => {
       const saldo = parseFloat(c.saldo_inicial) || 0;
       const isCard = c.tipo === 'Cartão de Crédito';
+      const idPrefix = incluirIds ? `ContaID=${c.id} | ` : '';
       if (isCard) {
         saldoCartoes += saldo;
         const lim = parseFloat(c.limite_total) || 0;
         const venc = c.dia_vencimento ? ` | Vence dia ${c.dia_vencimento}` : '';
-        lines.push(`- ContaID=${c.id} | [${c.tipo}] ${c.nome}: Saldo/Fatura acumulada R$ ${fmtMoeda(saldo)}${lim > 0 ? ` | Limite R$ ${fmtMoeda(lim)}` : ''}${venc}`);
+        lines.push(`- ${idPrefix}[${c.tipo}] ${c.nome}: Saldo/Fatura acumulada R$ ${fmtMoeda(saldo)}${lim > 0 ? ` | Limite R$ ${fmtMoeda(lim)}` : ''}${venc}`);
       } else {
         saldoDisponivel += saldo;
-        lines.push(`- ContaID=${c.id} | [${c.tipo || 'Conta Corrente'}] ${c.nome}: R$ ${fmtMoeda(saldo)}`);
+        lines.push(`- ${idPrefix}[${c.tipo || 'Conta Corrente'}] ${c.nome}: R$ ${fmtMoeda(saldo)}`);
       }
     });
     lines.push(`Total disponível (sem cartões): R$ ${fmtMoeda(saldoDisponivel)}`);
@@ -179,7 +180,7 @@ async function montarContextoFinanceiro(userId, mesParam) {
   }
   lines.push('');
 
-  if (categorias.length > 0) {
+  if (incluirIds && categorias.length > 0) {
     lines.push('=== CADASTROS DISPONÍVEIS: CATEGORIAS E SUBCATEGORIAS (COM IDs) ===');
     const subsPorCat = new Map();
     subcategorias.forEach(s => {
@@ -259,11 +260,12 @@ async function montarContextoFinanceiro(userId, mesParam) {
   // 5. Saídas pendentes / em atraso no recorte (fora cartão de crédito)
   const pendentes = lancamentos.filter(l => isSaida(l) && !l.pago && l.conta_tipo !== 'Cartão de Crédito');
   if (pendentes.length > 0) {
-    lines.push('=== SAÍDAS PENDENTES / EM ATRASO (FORA CARTÃO, COM IDs) ===');
+    lines.push(incluirIds ? '=== SAÍDAS PENDENTES / EM ATRASO (FORA CARTÃO, COM IDs) ===' : '=== SAÍDAS PENDENTES / EM ATRASO (FORA CARTÃO) ===');
     pendentes.slice(0, 25).forEach(l => {
       const dataIso = (l.data instanceof Date ? l.data.toISOString() : String(l.data)).slice(0, 10);
       const atrasoTag = dataIso < hojeStr ? ' [EM ATRASO]' : '';
-      lines.push(`- LancID=${l.id} | ${formatDataBr(l.data)} | ${l.descricao} | Conta: ${l.conta_nome || '-'} | Cat: ${l.categoria_nome || '-'} | R$ ${fmtMoeda(l.valor)}${atrasoTag}`);
+      const lancPrefix = incluirIds ? `LancID=${l.id} | ` : '';
+      lines.push(`- ${lancPrefix}${formatDataBr(l.data)} | ${l.descricao} | Conta: ${l.conta_nome || '-'} | Cat: ${l.categoria_nome || '-'} | R$ ${fmtMoeda(l.valor)}${atrasoTag}`);
     });
     lines.push('');
   }
@@ -493,7 +495,7 @@ exports.getDicas = async (req, res) => {
     }
 
     const { mes } = req.body || {};
-    const { contextoTexto, mesReferencia, mesLabel } = await montarContextoFinanceiro(req.userId, mes);
+    const { contextoTexto, mesReferencia, mesLabel } = await montarContextoFinanceiro(req.userId, mes, { incluirIds: false });
     const resultado = await geminiService.generateFinancialInsights(contextoTexto, mesLabel);
 
     res.json({

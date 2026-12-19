@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const { registrarLog } = require('./logsController');
 const geminiService = require('../services/geminiService');
+const { parseInvoiceCsv, isCsvInvoiceFile } = require('../services/invoiceCsvParser');
 
 // Listar todos os lançamentos do usuário
 exports.getAll = async (req, res) => {
@@ -550,69 +551,189 @@ exports.togglePago = async (req, res) => {
   }
 };
 
-// Analisar fatura com IA
+// Normaliza texto de descrição para comparação de duplicatas e histórico de categorias
+function normalizeMerchantText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*-\s*parcela\s*\d+\/\d+/gi, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Analisar fatura (CSV nativo, texto CSV colado ou PDF/Imagem com IA)
 exports.analyzeInvoice = async (req, res) => {
   try {
-    const { conta_id } = req.body;
+    const { conta_id, csv_text, target_month } = req.body;
     const file = req.file;
+    const hasCsvText = typeof csv_text === 'string' && csv_text.trim().length > 0;
 
-    if (!file) {
-      return res.status(400).json({ error: 'Nenhum arquivo enviado' });
+    if (!file && !hasCsvText) {
+      return res.status(400).json({ error: 'Envie um arquivo (PDF, Imagem ou CSV) ou cole o texto CSV da fatura.' });
     }
 
     if (!conta_id) {
       return res.status(400).json({ error: 'ID da conta não informado' });
     }
 
-    // Extrair dados com Gemini
-    const extractedTransactions = await geminiService.extractTransactions(file.buffer, file.mimetype);
+    let extractedTransactions = [];
+    let ignoredPayments = [];
+    let source = 'ai';
 
-    if (extractedTransactions.length === 0) {
-      return res.json({ message: 'Nenhum lançamento encontrado na fatura.', transactions: [], summary: { total: 0, new: 0, duplicates: 0 } });
+    if (hasCsvText || isCsvInvoiceFile(file)) {
+      source = 'csv';
+      const rawCsv = hasCsvText ? csv_text : file.buffer.toString('utf-8');
+      const parsed = parseInvoiceCsv(rawCsv);
+      extractedTransactions = parsed.transactions;
+      ignoredPayments = parsed.ignoredPayments;
+    } else {
+      const rawExtracted = await geminiService.extractTransactions(file.buffer, file.mimetype);
+      extractedTransactions = (rawExtracted || [])
+        .map(item => {
+          const val = parseFloat(item.valor);
+          if (!Number.isFinite(val) || val === 0) return null;
+          return {
+            data: item.data,
+            descricao: String(item.descricao || '').trim(),
+            valor: Number(Math.abs(val).toFixed(2)),
+            tipo: val < 0 ? 'estorno' : 'saida'
+          };
+        })
+        .filter(Boolean);
     }
 
-    // Buscar lançamentos existentes para esta conta para comparação
+    if (extractedTransactions.length === 0) {
+      return res.json({
+        message: ignoredPayments.length > 0
+          ? 'Apenas pagamentos de fatura foram encontrados neste arquivo.'
+          : 'Nenhum lançamento encontrado na fatura.',
+        source,
+        transactions: [],
+        ignoredPayments,
+        summary: {
+          total: 0,
+          new: 0,
+          duplicates: 0,
+          ignoredPayments: ignoredPayments.length,
+          ignoredPaymentsTotal: Number(ignoredPayments.reduce((s, p) => s + p.valor, 0).toFixed(2))
+        }
+      });
+    }
+
+    // Buscar lançamentos existentes desta conta para detectar duplicatas
     const existingResult = await pool.query(
-      'SELECT descricao, valor, data FROM lancamentos WHERE usuario_id = $1 AND conta_id = $2',
+      'SELECT id, descricao, valor, data, tipo FROM lancamentos WHERE usuario_id = $1 AND conta_id = $2',
       [req.userId, conta_id]
     );
     const existing = existingResult.rows;
 
-    // Lógica de comparação simplificada
+    // Buscar histórico recente categorizado do usuário (qualquer conta) para sugerir categoria/subcategoria
+    const historyCatRes = await pool.query(
+      `SELECT l.descricao, l.categoria_id, l.subcategoria_id, cat.nome as categoria_nome, sub.nome as subcategoria_nome
+       FROM lancamentos l
+       LEFT JOIN categorias cat ON l.categoria_id = cat.id
+       LEFT JOIN subcategorias sub ON l.subcategoria_id = sub.id
+       WHERE l.usuario_id = $1 AND l.categoria_id IS NOT NULL
+       ORDER BY l.created_at DESC
+       LIMIT 400`,
+      [req.userId]
+    );
+    const historyByMerchant = new Map();
+    for (const row of historyCatRes.rows) {
+      const key = normalizeMerchantText(row.descricao);
+      if (key && !historyByMerchant.has(key)) {
+        historyByMerchant.set(key, {
+          categoria_id: row.categoria_id,
+          subcategoria_id: row.subcategoria_id || null,
+          categoria_nome: row.categoria_nome || null,
+          subcategoria_nome: row.subcategoria_nome || null
+        });
+      }
+    }
+
+    const suggestCategoryFromHistory = (descricao) => {
+      const norm = normalizeMerchantText(descricao);
+      if (!norm) return null;
+      if (historyByMerchant.has(norm)) return historyByMerchant.get(norm);
+      // Prefixo / estabelecimento similar (ex: "Facebk *..." ou "Panificadora Fino")
+      const firstWord = norm.split(' ')[0];
+      for (const [histKey, catInfo] of historyByMerchant.entries()) {
+        if (norm.length >= 5 && (histKey.includes(norm) || norm.includes(histKey))) {
+          return catInfo;
+        }
+        if (firstWord && firstWord.length >= 5 && histKey.startsWith(firstWord)) {
+          return catInfo;
+        }
+      }
+      return null;
+    };
+
+    // Contar lançamentos existentes para não marcar falsos duplicados quando há 2 compras iguais na mesma fatura
+    const usedExistingIds = new Set();
+
     const results = extractedTransactions.map(extracted => {
       const dataExtraida = extracted.data;
+      const mesExtraido = target_month || (dataExtraida ? String(dataExtraida).slice(0, 7) : '');
       const valorExtraido = parseFloat(extracted.valor);
+      const normDescExt = normalizeMerchantText(extracted.descricao);
 
-      const isDuplicate = existing.some(ex => {
+      const matchedExisting = existing.find(ex => {
+        if (usedExistingIds.has(ex.id)) return false;
         const dataEx = new Date(ex.data).toISOString().split('T')[0];
+        const mesEx = dataEx.slice(0, 7);
         const valorEx = parseFloat(ex.valor);
-        
         const sameValue = Math.abs(valorEx - valorExtraido) < 0.01;
-        const sameDate = dataEx === dataExtraida;
-        const similarDesc = ex.descricao.toLowerCase().includes(extracted.descricao.toLowerCase()) || 
-                            extracted.descricao.toLowerCase().includes(ex.descricao.toLowerCase());
+        if (!sameValue) return false;
 
-        return sameValue && (sameDate || similarDesc);
+        const normDescEx = normalizeMerchantText(ex.descricao);
+        const sameDesc = normDescEx === normDescExt ||
+          (normDescExt.length >= 4 && normDescEx.includes(normDescExt)) ||
+          (normDescEx.length >= 4 && normDescExt.includes(normDescEx));
+
+        const sameDate = dataEx === dataExtraida;
+        const sameMonth = mesExtraido && mesEx === mesExtraido;
+
+        return (sameDate && sameDesc) || (sameMonth && sameDesc);
       });
+
+      let isDuplicate = false;
+      if (matchedExisting) {
+        isDuplicate = true;
+        usedExistingIds.add(matchedExisting.id);
+      }
+
+      const suggestedCat = suggestCategoryFromHistory(extracted.descricao);
 
       return {
         ...extracted,
+        tipo: extracted.tipo || 'saida',
+        categoria_id: suggestedCat?.categoria_id || '',
+        subcategoria_id: suggestedCat?.subcategoria_id || '',
+        categoria_nome: suggestedCat?.categoria_nome || '',
+        subcategoria_nome: suggestedCat?.subcategoria_nome || '',
         isDuplicate
       };
     });
 
     res.json({
+      source,
       transactions: results,
+      ignoredPayments,
       summary: {
         total: results.length,
         new: results.filter(r => !r.isDuplicate).length,
-        duplicates: results.filter(r => r.isDuplicate).length
+        duplicates: results.filter(r => r.isDuplicate).length,
+        estornos: results.filter(r => r.tipo === 'estorno').length,
+        ignoredPayments: ignoredPayments.length,
+        ignoredPaymentsTotal: Number(ignoredPayments.reduce((s, p) => s + p.valor, 0).toFixed(2))
       }
     });
 
   } catch (error) {
     console.error('Erro ao analisar fatura:', error);
-    res.status(500).json({ error: error.message || 'Erro ao analisar fatura com IA' });
+    res.status(500).json({ error: error.message || 'Erro ao analisar fatura' });
   }
 };
 
@@ -627,7 +748,10 @@ exports.confirmImport = async (req, res) => {
     }
 
     // Buscar informações da conta para verificar se é cartão e pegar o vencimento
-    const contaRes = await client.query('SELECT tipo, dia_vencimento FROM contas WHERE id = $1', [conta_id]);
+    const contaRes = await client.query('SELECT tipo, dia_vencimento FROM contas WHERE id = $1 AND usuario_id = $2', [conta_id, req.userId]);
+    if (contaRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta não encontrada' });
+    }
     const contaObj = contaRes.rows[0];
     const isCartao = contaObj?.tipo === 'Cartão de Crédito';
 
@@ -649,22 +773,33 @@ exports.confirmImport = async (req, res) => {
         month = targetMonthNum - 1; // JS months are 0-11
       }
 
-      // Se for cartão, o dia sempre será o dia do vencimento
+      // Se for cartão, o dia sempre será o dia do vencimento (respeitando limite de dias do mês)
       if (isCartao && contaObj?.dia_vencimento) {
-        day = contaObj.dia_vencimento;
+        const maxDayInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        day = Math.min(Number(contaObj.dia_vencimento), maxDayInMonth);
       }
 
       const novaData = new Date(Date.UTC(year, month, day));
       dataFinal = novaData.toISOString().split('T')[0];
 
+      const valorRaw = parseFloat(t.valor);
+      const tipoFinal = t.tipo === 'estorno' || valorRaw < 0 ? 'estorno' : 'saida';
+      const valorFinal = Number(Math.abs(valorRaw).toFixed(2));
+      const categoriaId = t.categoria_id ? Number(t.categoria_id) : null;
+      const subcategoriaId = t.subcategoria_id ? Number(t.subcategoria_id) : null;
+
       // Inserir lançamento
       const result = await client.query(
-        'INSERT INTO lancamentos (descricao, valor, tipo, data, conta_id, usuario_id, pago) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
-        [t.descricao, t.valor, 'saida', dataFinal, conta_id, req.userId, false]
+        'INSERT INTO lancamentos (descricao, valor, tipo, data, conta_id, categoria_id, subcategoria_id, usuario_id, pago) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
+        [t.descricao, valorFinal, tipoFinal, dataFinal, conta_id, categoriaId, subcategoriaId, req.userId, false]
       );
       
-      // Atualizar saldo da conta
-      await client.query('UPDATE contas SET saldo_inicial = saldo_inicial - $1 WHERE id = $2', [t.valor, conta_id]);
+      // Atualizar saldo da conta (estorno reduz a dívida/soma no saldo; saída aumenta dívida/subtrai)
+      if (tipoFinal === 'estorno') {
+        await client.query('UPDATE contas SET saldo_inicial = saldo_inicial + $1 WHERE id = $2', [valorFinal, conta_id]);
+      } else {
+        await client.query('UPDATE contas SET saldo_inicial = saldo_inicial - $1 WHERE id = $2', [valorFinal, conta_id]);
+      }
       
       created.push(result.rows[0]);
     }
@@ -672,7 +807,7 @@ exports.confirmImport = async (req, res) => {
     await client.query('COMMIT');
 
     const userRes = await pool.query('SELECT nome FROM usuarios WHERE id = $1', [req.userId]);
-    await registrarLog(req.userId, userRes.rows[0]?.nome || 'Usuário', 'CRIAR', 'lancamentos', null, `${created.length} lançamentos importados via fatura IA`);
+    await registrarLog(req.userId, userRes.rows[0]?.nome || 'Usuário', 'CRIAR', 'lancamentos', null, `${created.length} lançamentos importados via fatura`);
 
     res.status(201).json({ message: `${created.length} lançamentos importados com sucesso`, transactions: created });
 

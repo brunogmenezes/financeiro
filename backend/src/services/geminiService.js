@@ -274,6 +274,19 @@ REGRAS IMPORTANTES:
   }
 
   /**
+   * Remove qualquer menção acidental a IDs internos do sistema (LancID=..., ContaID=..., CatID=..., SubID=...)
+   * dos textos exibidos ao usuário.
+   */
+  _sanitizarTextoUsuario(texto) {
+    return String(texto || '')
+      .replace(/\s*[\(\[]\s*(?:LancID|ContaID|CatID|SubID|lancamento_id|conta_id|categoria_id|subcategoria_id|ID)\s*[:=#]?\s*\d+\s*[\)\]]/gi, '')
+      .replace(/\b(?:LancID|ContaID|CatID|SubID)\s*[:=#]\s*\d+\b/gi, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([,.;:!?])/g, '$1')
+      .trim();
+  }
+
+  /**
    * Gera diagnóstico rápido + 3 dicas personalizadas + sugestões de perguntas
    * com base no contexto financeiro real do usuário logado.
    */
@@ -284,7 +297,7 @@ Analise os dados financeiros REAIS do usuário abaixo (referência: ${mesLabel})
 REGRAS OBRIGATÓRIAS:
 1. Use EXCLUSIVAMENTE os números, contas, categorias, faturas e ativos presentes nos dados abaixo. Nunca invente valores.
 2. Considere os lançamentos do tipo "Pagamento Fatura" como pagamentos JÁ realizados para abater faturas de cartão de crédito (não conte em duplicidade com compras no cartão).
-3. Seja direto, prático e escreva em português do Brasil.
+3. Seja direto, prático e escreva em português do Brasil. NUNCA mencione IDs internos de banco de dados (como LancID, ContaID, CatID, SubID ou códigos numéricos de registro).
 4. Retorne APENAS um objeto JSON válido (sem blocos markdown extras) neste formato exato:
 {
   "resumo": "1 frase curta e objetiva resumindo a situação do mês com números reais.",
@@ -312,17 +325,17 @@ ${contextoTexto}`;
     const dicasValidas = Array.isArray(parsed.dicas)
       ? parsed.dicas.slice(0, 4).map(d => ({
           tipo: ['alerta', 'oportunidade', 'positivo'].includes(d.tipo) ? d.tipo : 'oportunidade',
-          titulo: String(d.titulo || 'Dica').trim(),
-          texto: String(d.texto || '').trim()
+          titulo: this._sanitizarTextoUsuario(d.titulo || 'Dica'),
+          texto: this._sanitizarTextoUsuario(d.texto || '')
         })).filter(d => d.texto)
       : [];
 
     const perguntas = Array.isArray(parsed.perguntasSugeridas)
-      ? parsed.perguntasSugeridas.map(p => String(p).trim()).filter(Boolean).slice(0, 4)
+      ? parsed.perguntasSugeridas.map(p => this._sanitizarTextoUsuario(p)).filter(Boolean).slice(0, 4)
       : [];
 
     return {
-      resumo: String(parsed.resumo || '').trim(),
+      resumo: this._sanitizarTextoUsuario(parsed.resumo || ''),
       dicas: dicasValidas,
       perguntasSugeridas: perguntas
     };
@@ -348,6 +361,7 @@ REGRAS DE PRECISÃO E SEGURANÇA:
 3. O saldo atual das contas bancárias já desconta as saídas pagas; saídas pendentes ainda serão debitadas.
 4. Quando sugerir ações (ex: quitar pendências, cortar gastos, rebalancear investimentos), cite nomes reais das contas, categorias, valores em R$ e datas.
 5. Mantenha respostas bem estruturadas (parágrafos curtos e tópicos objetivos com **negrito** nos valores-chave), sem enrolação.
+6. NUNCA exiba IDs internos do sistema (como LancID=..., ContaID=..., CatID=..., SubID=...) no texto visível da resposta ao usuário — use os IDs exclusivamente dentro do bloco JSON <<<ACOES_IA>>> quando houver ação.
 
 AÇÕES EXECUTÁVEIS (CONFIRMAÇÃO EM 1 TOQUE):
 Se o usuário PEDIR para executar uma ação — como registrar/lançar um gasto, receita, transferência, pagamento de fatura, marcar uma conta pendente como paga, ou registrar compra/venda/posição de investimento (ação B3, FII, CDB, Tesouro) — escreva uma frase curta amigável avisando que preparou o card para confirmação E, ao final da sua resposta, inclua EXATAMENTE o bloco delimitado abaixo com um array JSON válido:
@@ -439,6 +453,8 @@ RESPOSTA DO CONSULTOR IA:`;
         console.warn('Falha ao parsear bloco ACOES_IA:', parseErr.message);
       }
     }
+
+    resposta = this._sanitizarTextoUsuario(resposta);
 
     if (!resposta && acoes.length > 0) {
       resposta = 'Preparei os dados abaixo. Confira e toque em **Confirmar** para salvar!';
