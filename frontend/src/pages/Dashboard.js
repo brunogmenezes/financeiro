@@ -29,7 +29,8 @@ import {
   Lightbulb,
   Loader2,
   X,
-  Search
+  Search,
+  FileText
 } from 'lucide-react';
 import { Bar, Pie, Line } from 'react-chartjs-2';
 import {
@@ -50,6 +51,7 @@ import InvoiceImportModal from '../components/InvoiceImportModal';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
 import InvestimentosModal from '../components/InvestimentosModal';
 import AssistenteIAModal from '../components/AssistenteIAModal';
+import RelatorioMensalModal from '../components/RelatorioMensalModal';
 import {
   saldosContasMarkdown,
   saldosContasCsv,
@@ -112,6 +114,7 @@ function Dashboard() {
   const [showWizard, setShowWizard] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showRelatorioModal, setShowRelatorioModal] = useState(false);
 
   // Consultor Financeiro IA (Card Saúde Financeira + Modal de Chat)
   const [iaInsights, setIaInsights] = useState(null);
@@ -2969,6 +2972,16 @@ function Dashboard() {
 
                   <button 
                     type="button" 
+                    className="btn-export-csv-quick"
+                    onClick={() => setShowRelatorioModal(true)}
+                    title="Visualizar relatório mensal na tela ou salvar em PDF"
+                  >
+                    <FileText size={14} strokeWidth={2.1} />
+                    <span>Relatório / PDF</span>
+                  </button>
+
+                  <button 
+                    type="button" 
                     className="btn-export-ai-primary"
                     onClick={() => setShowExportModal(true)}
                     title="Abrir opções e visualizador de exportação para IA"
@@ -3994,6 +4007,17 @@ function Dashboard() {
         conta={contaInvestimentoModal}
         onUpdated={() => { loadContas(); loadInvestimentos(); }}
         onToast={triggerToast}
+      />
+
+      {/* Modal de Relatório Mensal (Visualização na tela + PDF A4) */}
+      <RelatorioMensalModal
+        isOpen={showRelatorioModal}
+        onClose={() => setShowRelatorioModal(false)}
+        lancamentos={lancamentos}
+        contas={contas}
+        categorias={categorias}
+        investimentos={investimentos}
+        mesInicial={filterMes}
       />
 
       {/* Modal de Chat com Consultor Financeiro IA */}

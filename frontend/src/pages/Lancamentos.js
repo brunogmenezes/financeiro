@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, Plus, BarChart3, Copy, Download, Sparkles, Search, X } from 'lucide-react';
+import { Trash2, Plus, BarChart3, Copy, Download, Sparkles, Search, X, FileText } from 'lucide-react';
 import { 
   getLancamentos, 
   createLancamento, 
@@ -16,6 +16,7 @@ import {
   deleteAllLancamentos
 } from '../services/api';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
+import RelatorioMensalModal from '../components/RelatorioMensalModal';
 import {
   saldosContasMarkdown,
   saldosContasCsv,
@@ -37,6 +38,7 @@ function Lancamentos() {
   const [itemToDelete, setItemToDelete] = useState(null);
   const [showDeleteAllModal, setShowDeleteAllModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showRelatorioModal, setShowRelatorioModal] = useState(false);
   
   // Checkout PRO
   const [pixData, setPixData] = useState(null);
@@ -725,6 +727,16 @@ function Lancamentos() {
 
                 <button 
                   type="button" 
+                  className="btn-export-csv-quick"
+                  onClick={() => setShowRelatorioModal(true)}
+                  title="Visualizar relatório mensal na tela ou salvar em PDF"
+                >
+                  <FileText size={14} strokeWidth={2.1} />
+                  <span>Relatório / PDF</span>
+                </button>
+
+                <button 
+                  type="button" 
                   className="btn-export-ai-primary"
                   onClick={() => setShowExportModal(true)}
                   title="Abrir opções completas de exportação para IA"
@@ -1260,6 +1272,17 @@ function Lancamentos() {
           </div>
         </div>
       )}
+
+      {/* Modal de Relatório Mensal (Visualização na tela + PDF A4) */}
+      <RelatorioMensalModal
+        isOpen={showRelatorioModal}
+        onClose={() => setShowRelatorioModal(false)}
+        lancamentos={lancamentos}
+        contas={contas}
+        categorias={categorias}
+        investimentos={investimentos}
+        mesInicial={filterMes}
+      />
 
       {/* Modal de Exportação para Avaliação de IA */}
       <ExportLancamentosModal

@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
@@ -26,21 +27,23 @@ function App() {
   };
 
   const PrivateRoute = ({ children }) => {
-    return isAuthenticated() ? children : <Navigate to="/" />;
+    return isAuthenticated() ? children : <Navigate to="/login" />;
   };
 
   const AdminRoute = ({ children }) => {
-    return isAuthenticated() && isAdmin() ? children : <Navigate to="/dashboard" />;
+    return isAuthenticated() && isAdmin() ? children : <Navigate to={isAuthenticated() ? '/dashboard' : '/login'} />;
   };
 
   const UserRoute = ({ children }) => {
-    return isAuthenticated() && !isAdmin() ? children : <Navigate to="/manager" />;
+    return isAuthenticated() && !isAdmin() ? children : <Navigate to={isAuthenticated() ? '/manager' : '/login'} />;
   };
 
   return (
     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
-        <Route path="/" element={<Login />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<Login initialMode="login" />} />
+        <Route path="/cadastro" element={<Login initialMode="register" />} />
         <Route path="/redefinir-senha" element={<ResetPassword />} />
         
         {/* Rotas com Sidebar */}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import {
@@ -18,9 +18,15 @@ import {
 import { login, register, googleLogin, forgotPassword } from '../services/api';
 import './Login.css';
 
-function Login() {
-  const [isRegister, setIsRegister] = useState(false);
+function Login({ initialMode = 'login' }) {
+  const [isRegister, setIsRegister] = useState(initialMode === 'register');
   const [isForgot, setIsForgot] = useState(false);
+
+  useEffect(() => {
+    setIsRegister(initialMode === 'register');
+    setIsForgot(false);
+    setError('');
+  }, [initialMode]);
   const [forgotSent, setForgotSent] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);

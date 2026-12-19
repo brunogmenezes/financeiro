@@ -46,7 +46,7 @@ function ResetPassword() {
     try {
       const res = await resetPassword(token, novaSenha);
       setSuccess(res.data?.message || 'Senha redefinida com sucesso!');
-      setTimeout(() => navigate('/'), 2500);
+      setTimeout(() => navigate('/login'), 2500);
     } catch (err) {
       setError(err.response?.data?.error || 'Não foi possível redefinir a senha. Solicite um novo link.');
     } finally {
@@ -170,7 +170,7 @@ function ResetPassword() {
 
           <p className="login-switch-text">
             Voltar para a tela inicial?
-            <button type="button" onClick={() => navigate('/')}>Ir para o login</button>
+            <button type="button" onClick={() => navigate('/login')}>Ir para o login</button>
           </p>
         </div>
       </section>

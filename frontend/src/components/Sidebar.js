@@ -79,7 +79,7 @@ function Sidebar() {
 
   const handleLogout = () => {
     localStorage.clear();
-    navigate('/');
+    navigate('/login');
   };
 
   const handleNavigate = (path) => {
