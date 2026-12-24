@@ -30,7 +30,8 @@ import {
   Loader2,
   X,
   Search,
-  FileText
+  FileText,
+  Trophy
 } from 'lucide-react';
 import { Bar, Pie, Line } from 'react-chartjs-2';
 import {
@@ -52,6 +53,7 @@ import ExportLancamentosModal from '../components/ExportLancamentosModal';
 import InvestimentosModal from '../components/InvestimentosModal';
 import AssistenteIAModal from '../components/AssistenteIAModal';
 import RelatorioMensalModal from '../components/RelatorioMensalModal';
+import RetrospectivaAnualModal from '../components/RetrospectivaAnualModal';
 import {
   saldosContasMarkdown,
   saldosContasCsv,
@@ -115,6 +117,8 @@ function Dashboard() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showRelatorioModal, setShowRelatorioModal] = useState(false);
+  const [showRetrospectivaModal, setShowRetrospectivaModal] = useState(false);
+  const [retroBannerDismissed, setRetroBannerDismissed] = useState(false);
 
   // Consultor Financeiro IA (Card Saúde Financeira + Modal de Chat)
   const [iaInsights, setIaInsights] = useState(null);
@@ -651,11 +655,17 @@ function Dashboard() {
       }
     };
 
+    const abrirRetrospectiva = () => {
+      setShowRetrospectivaModal(true);
+    };
+
     window.addEventListener('prospera:novo-lancamento', abrirNovoLancamento);
     window.addEventListener('prospera:abrir-ia', abrirConsultorIA);
+    window.addEventListener('prospera:abrir-retrospectiva', abrirRetrospectiva);
     return () => {
       window.removeEventListener('prospera:novo-lancamento', abrirNovoLancamento);
       window.removeEventListener('prospera:abrir-ia', abrirConsultorIA);
+      window.removeEventListener('prospera:abrir-retrospectiva', abrirRetrospectiva);
     };
   }, []);
 
@@ -668,6 +678,9 @@ function Dashboard() {
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('prospera:abrir-ia'));
       }, 150);
+      navigate('/dashboard', { replace: true });
+    } else if (params.get('retrospectiva') === '1') {
+      setShowRetrospectivaModal(true);
       navigate('/dashboard', { replace: true });
     }
   }, [location.search, navigate]);
@@ -2134,6 +2147,51 @@ function Dashboard() {
           );
         })()}
 
+        {/* Banner Celebrativo de Retrospectiva Anual (Dezembro / Janeiro) */}
+        {!retroBannerDismissed && lancamentos.length > 0 && (() => {
+          const agora = new Date();
+          const mesNow = agora.getMonth() + 1;
+          if (mesNow !== 12 && mesNow !== 1) return null;
+          const anoRetro = mesNow === 1 ? agora.getFullYear() - 1 : agora.getFullYear();
+          return (
+            <div className="retro-dashboard-banner">
+              <div className="retro-banner-left">
+                <span className="retro-banner-icon">
+                  <Trophy size={20} strokeWidth={2.2} />
+                </span>
+                <div className="retro-banner-copy">
+                  <span className="retro-banner-kicker">
+                    <Sparkles size={12} /> ESPECIAL FIM DE ANO
+                  </span>
+                  <strong>Sua Retrospectiva Financeira {anoRetro} está pronta!</strong>
+                  <span>
+                    Veja quanto entrou, quanto saiu, seus meses recordistas, a categoria campeã de lançamentos e muito mais.
+                  </span>
+                </div>
+              </div>
+              <div className="retro-banner-actions">
+                <button
+                  type="button"
+                  className="btn-retro-banner-cta"
+                  onClick={() => setShowRetrospectivaModal(true)}
+                >
+                  <Sparkles size={15} strokeWidth={2.2} />
+                  <span>Ver Retrospectiva {anoRetro}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-retro-banner-close"
+                  onClick={() => setRetroBannerDismissed(true)}
+                  title="Dispensar aviso"
+                  aria-label="Dispensar aviso de retrospectiva"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="dashboard-main-grid">
           <div className="dashboard-left-column">
             {/* Seção de Contas */}
@@ -2978,6 +3036,16 @@ function Dashboard() {
                   >
                     <FileText size={14} strokeWidth={2.1} />
                     <span>Relatório / PDF</span>
+                  </button>
+
+                  <button 
+                    type="button" 
+                    className="btn-export-csv-quick btn-retro-quick"
+                    onClick={() => setShowRetrospectivaModal(true)}
+                    title="Abrir Retrospectiva Anual completa (Destaques + PDF)"
+                  >
+                    <Trophy size={14} strokeWidth={2.1} />
+                    <span>Retrospectiva</span>
                   </button>
 
                   <button 
@@ -4018,6 +4086,16 @@ function Dashboard() {
         categorias={categorias}
         investimentos={investimentos}
         mesInicial={filterMes}
+      />
+
+      {/* Modal de Retrospectiva Financeira Anual */}
+      <RetrospectivaAnualModal
+        isOpen={showRetrospectivaModal}
+        onClose={() => setShowRetrospectivaModal(false)}
+        lancamentos={lancamentos}
+        contas={contas}
+        investimentos={investimentos}
+        onToast={triggerToast}
       />
 
       {/* Modal de Chat com Consultor Financeiro IA */}

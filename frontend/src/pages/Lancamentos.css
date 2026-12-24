@@ -619,3 +619,13 @@
   background: #e2e8f0;
   color: var(--text-main, #0f172a);
 }
+
+.btn-retro-quick {
+  border-color: rgba(79, 70, 229, 0.28) !important;
+  color: var(--primary-color, #4f46e5) !important;
+  background: var(--primary-soft, #eef2ff) !important;
+}
+
+.btn-retro-quick:hover {
+  background: rgba(79, 70, 229, 0.16) !important;
+}

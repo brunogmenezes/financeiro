@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, Plus, BarChart3, Copy, Download, Sparkles, Search, X, FileText } from 'lucide-react';
+import { Trash2, Plus, BarChart3, Copy, Download, Sparkles, Search, X, FileText, Trophy } from 'lucide-react';
 import { 
   getLancamentos, 
   createLancamento, 
@@ -17,6 +17,7 @@ import {
 } from '../services/api';
 import ExportLancamentosModal from '../components/ExportLancamentosModal';
 import RelatorioMensalModal from '../components/RelatorioMensalModal';
+import RetrospectivaAnualModal from '../components/RetrospectivaAnualModal';
 import {
   saldosContasMarkdown,
   saldosContasCsv,
@@ -39,6 +40,7 @@ function Lancamentos() {
   const [showDeleteAllModal, setShowDeleteAllModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showRelatorioModal, setShowRelatorioModal] = useState(false);
+  const [showRetrospectivaModal, setShowRetrospectivaModal] = useState(false);
   
   // Checkout PRO
   const [pixData, setPixData] = useState(null);
@@ -737,6 +739,16 @@ function Lancamentos() {
 
                 <button 
                   type="button" 
+                  className="btn-export-csv-quick btn-retro-quick"
+                  onClick={() => setShowRetrospectivaModal(true)}
+                  title="Abrir Retrospectiva Financeira Anual"
+                >
+                  <Trophy size={14} strokeWidth={2.1} />
+                  <span>Retrospectiva</span>
+                </button>
+
+                <button 
+                  type="button" 
                   className="btn-export-ai-primary"
                   onClick={() => setShowExportModal(true)}
                   title="Abrir opções completas de exportação para IA"
@@ -1282,6 +1294,16 @@ function Lancamentos() {
         categorias={categorias}
         investimentos={investimentos}
         mesInicial={filterMes}
+      />
+
+      {/* Modal de Retrospectiva Financeira Anual */}
+      <RetrospectivaAnualModal
+        isOpen={showRetrospectivaModal}
+        onClose={() => setShowRetrospectivaModal(false)}
+        lancamentos={lancamentos}
+        contas={contas}
+        investimentos={investimentos}
+        onToast={triggerToast}
       />
 
       {/* Modal de Exportação para Avaliação de IA */}

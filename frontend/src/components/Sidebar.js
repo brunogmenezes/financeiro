@@ -18,7 +18,8 @@ import {
   X,
   Plus,
   Sparkles,
-  Headphones
+  Headphones,
+  Trophy
 } from 'lucide-react';
 import ProfileModal from './ProfileModal';
 import { getSuporteUnreadCount } from '../services/api';
@@ -104,6 +105,20 @@ function Sidebar() {
       navigate('/dashboard?ia=1');
     }
   };
+
+  const handleQuickOpenRetrospectiva = () => {
+    setIsMobileOpen(false);
+    if (location.pathname === '/dashboard') {
+      window.dispatchEvent(new CustomEvent('prospera:abrir-retrospectiva'));
+    } else {
+      navigate('/dashboard?retrospectiva=1');
+    }
+  };
+
+  const anoRetroBadge = (() => {
+    const now = new Date();
+    return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  })();
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -215,6 +230,11 @@ function Sidebar() {
                 <button onClick={() => handleNavigate('/lembretes')} className={`nav-item ${isActive('/lembretes') ? 'active' : ''}`}>
                   <span className="nav-icon"><Bell size={18} strokeWidth={1.9} /></span>
                   <span>Lembretes</span>
+                </button>
+                <button onClick={handleQuickOpenRetrospectiva} className="nav-item nav-item-retro">
+                  <span className="nav-icon"><Trophy size={18} strokeWidth={1.9} /></span>
+                  <span>Retrospectiva</span>
+                  <span className="nav-retro-pill">{anoRetroBadge}</span>
                 </button>
               </div>
             </div>

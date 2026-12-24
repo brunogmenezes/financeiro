@@ -5254,3 +5254,145 @@
     min-width: 0;
   }
 }
+
+/* Banner Celebrativo da Retrospectiva Financeira Anual */
+.retro-dashboard-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b1220 0%, #1e1b4b 58%, #4338ca 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 30px -12px rgba(49, 46, 129, 0.45);
+  border: 1px solid rgba(165, 180, 252, 0.22);
+}
+
+.retro-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.retro-banner-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fde68a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.retro-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.retro-banner-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+}
+
+.retro-banner-copy strong {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.retro-banner-copy > span:last-child {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.retro-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-retro-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: #ffffff;
+  color: #1e1b4b;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.btn-retro-banner-cta:hover {
+  transform: translateY(-1px);
+  background: #f8fafc;
+}
+
+.btn-retro-banner-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-retro-banner-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.btn-retro-quick {
+  border-color: rgba(79, 70, 229, 0.28) !important;
+  color: var(--primary-color, #4f46e5) !important;
+  background: var(--primary-soft, #eef2ff) !important;
+}
+
+.btn-retro-quick:hover {
+  background: rgba(79, 70, 229, 0.16) !important;
+}
+
+@media (max-width: 768px) {
+  .retro-dashboard-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .retro-banner-actions {
+    width: 100%;
+  }
+
+  .btn-retro-banner-cta {
+    flex: 1;
+    padding: 11px 14px;
+  }
+}

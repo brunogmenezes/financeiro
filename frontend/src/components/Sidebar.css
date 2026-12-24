@@ -182,6 +182,18 @@
   flex-shrink: 0;
 }
 
+.nav-retro-pill {
+  margin-left: auto;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary-soft, #eef2ff);
+  color: var(--primary-color, #4f46e5);
+  border: 1px solid var(--primary-border, rgba(79, 70, 229, 0.22));
+  font-variant-numeric: tabular-nums;
+}
+
 /* Profile Footer */
 .sidebar-footer {
   padding: 14px 12px;
